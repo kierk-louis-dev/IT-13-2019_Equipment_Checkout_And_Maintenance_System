@@ -1,0 +1,562 @@
+namespace EquipTrack
+{
+    partial class MaintenanceForm
+    {
+        private System.ComponentModel.IContainer components = null;
+        private System.Windows.Forms.Panel pnlSidebar;
+        private System.Windows.Forms.Label lblBrand;
+        private System.Windows.Forms.Button btnNavDashboard;
+        private System.Windows.Forms.Button btnNavEquipment;
+        private System.Windows.Forms.Button btnNavBorrowers;
+        private System.Windows.Forms.Button btnNavReservations;
+        private System.Windows.Forms.Button btnNavCheckout;
+        private System.Windows.Forms.Button btnNavReturns;
+        private System.Windows.Forms.Button btnNavMaintenance;
+        private System.Windows.Forms.Button btnNavReports;
+        private System.Windows.Forms.Label lblUser;
+        private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.Button btnNewWorkOrder;
+        private System.Windows.Forms.Panel pnlCol0;
+        private System.Windows.Forms.Label lblCol0;
+        private System.Windows.Forms.Panel pnlWo00;
+        private System.Windows.Forms.Label lblWoA00;
+        private System.Windows.Forms.Label lblWoB00;
+        private System.Windows.Forms.Label chipWo00;
+        private System.Windows.Forms.Panel pnlCol1;
+        private System.Windows.Forms.Label lblCol1;
+        private System.Windows.Forms.Panel pnlWo10;
+        private System.Windows.Forms.Label lblWoA10;
+        private System.Windows.Forms.Label lblWoB10;
+        private System.Windows.Forms.Label chipWo10;
+        private System.Windows.Forms.Panel pnlCol2;
+        private System.Windows.Forms.Label lblCol2;
+        private System.Windows.Forms.Panel pnlWo20;
+        private System.Windows.Forms.Label lblWoA20;
+        private System.Windows.Forms.Label lblWoB20;
+        private System.Windows.Forms.Label chipWo20;
+        private System.Windows.Forms.Panel pnlWo21;
+        private System.Windows.Forms.Label lblWoA21;
+        private System.Windows.Forms.Label lblWoB21;
+        private System.Windows.Forms.Label chipWo21;
+        private System.Windows.Forms.Panel pnlCol3;
+        private System.Windows.Forms.Label lblCol3;
+        private System.Windows.Forms.Panel pnlWo30;
+        private System.Windows.Forms.Label lblWoA30;
+        private System.Windows.Forms.Label lblWoB30;
+        private System.Windows.Forms.Label chipWo30;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null)) components.Dispose();
+            base.Dispose(disposing);
+        }
+
+        private void InitializeComponent()
+        {
+            this.SuspendLayout();
+            this.pnlSidebar = new System.Windows.Forms.Panel();
+            this.lblBrand = new System.Windows.Forms.Label();
+            this.btnNavDashboard = new System.Windows.Forms.Button();
+            this.btnNavEquipment = new System.Windows.Forms.Button();
+            this.btnNavBorrowers = new System.Windows.Forms.Button();
+            this.btnNavReservations = new System.Windows.Forms.Button();
+            this.btnNavCheckout = new System.Windows.Forms.Button();
+            this.btnNavReturns = new System.Windows.Forms.Button();
+            this.btnNavMaintenance = new System.Windows.Forms.Button();
+            this.btnNavReports = new System.Windows.Forms.Button();
+            this.lblUser = new System.Windows.Forms.Label();
+            this.lblTitle = new System.Windows.Forms.Label();
+            this.btnNewWorkOrder = new System.Windows.Forms.Button();
+            this.pnlCol0 = new System.Windows.Forms.Panel();
+            this.lblCol0 = new System.Windows.Forms.Label();
+            this.pnlWo00 = new System.Windows.Forms.Panel();
+            this.lblWoA00 = new System.Windows.Forms.Label();
+            this.lblWoB00 = new System.Windows.Forms.Label();
+            this.chipWo00 = new System.Windows.Forms.Label();
+            this.pnlCol1 = new System.Windows.Forms.Panel();
+            this.lblCol1 = new System.Windows.Forms.Label();
+            this.pnlWo10 = new System.Windows.Forms.Panel();
+            this.lblWoA10 = new System.Windows.Forms.Label();
+            this.lblWoB10 = new System.Windows.Forms.Label();
+            this.chipWo10 = new System.Windows.Forms.Label();
+            this.pnlCol2 = new System.Windows.Forms.Panel();
+            this.lblCol2 = new System.Windows.Forms.Label();
+            this.pnlWo20 = new System.Windows.Forms.Panel();
+            this.lblWoA20 = new System.Windows.Forms.Label();
+            this.lblWoB20 = new System.Windows.Forms.Label();
+            this.chipWo20 = new System.Windows.Forms.Label();
+            this.pnlWo21 = new System.Windows.Forms.Panel();
+            this.lblWoA21 = new System.Windows.Forms.Label();
+            this.lblWoB21 = new System.Windows.Forms.Label();
+            this.chipWo21 = new System.Windows.Forms.Label();
+            this.pnlCol3 = new System.Windows.Forms.Panel();
+            this.lblCol3 = new System.Windows.Forms.Label();
+            this.pnlWo30 = new System.Windows.Forms.Panel();
+            this.lblWoA30 = new System.Windows.Forms.Label();
+            this.lblWoB30 = new System.Windows.Forms.Label();
+            this.chipWo30 = new System.Windows.Forms.Label();
+            // pnlSidebar
+            this.pnlSidebar.Name = "pnlSidebar";
+            this.pnlSidebar.Location = new System.Drawing.Point(0, 0);
+            this.pnlSidebar.Size = new System.Drawing.Size(210, 780);
+            this.pnlSidebar.TabIndex = 0;
+            this.pnlSidebar.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.Controls.Add(this.pnlSidebar);
+            // lblBrand
+            this.lblBrand.Name = "lblBrand";
+            this.lblBrand.Location = new System.Drawing.Point(12, 18);
+            this.lblBrand.Size = new System.Drawing.Size(186, 30);
+            this.lblBrand.TabIndex = 1;
+            this.lblBrand.Text = "EquipTrack";
+            this.lblBrand.AutoSize = false;
+            this.lblBrand.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblBrand.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.lblBrand.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.lblBrand.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.pnlSidebar.Controls.Add(this.lblBrand);
+            // btnNavDashboard
+            this.btnNavDashboard.Name = "btnNavDashboard";
+            this.btnNavDashboard.Location = new System.Drawing.Point(12, 70);
+            this.btnNavDashboard.Size = new System.Drawing.Size(186, 38);
+            this.btnNavDashboard.TabIndex = 2;
+            this.btnNavDashboard.Text = "Dashboard";
+            this.btnNavDashboard.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavDashboard.UseVisualStyleBackColor = false;
+            this.btnNavDashboard.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavDashboard.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavDashboard.FlatAppearance.BorderSize = 0;
+            this.btnNavDashboard.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavDashboard.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavDashboard);
+            // btnNavEquipment
+            this.btnNavEquipment.Name = "btnNavEquipment";
+            this.btnNavEquipment.Location = new System.Drawing.Point(12, 112);
+            this.btnNavEquipment.Size = new System.Drawing.Size(186, 38);
+            this.btnNavEquipment.TabIndex = 3;
+            this.btnNavEquipment.Text = "Equipment";
+            this.btnNavEquipment.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavEquipment.UseVisualStyleBackColor = false;
+            this.btnNavEquipment.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavEquipment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavEquipment.FlatAppearance.BorderSize = 0;
+            this.btnNavEquipment.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavEquipment.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavEquipment);
+            // btnNavBorrowers
+            this.btnNavBorrowers.Name = "btnNavBorrowers";
+            this.btnNavBorrowers.Location = new System.Drawing.Point(12, 154);
+            this.btnNavBorrowers.Size = new System.Drawing.Size(186, 38);
+            this.btnNavBorrowers.TabIndex = 4;
+            this.btnNavBorrowers.Text = "Borrowers";
+            this.btnNavBorrowers.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavBorrowers.UseVisualStyleBackColor = false;
+            this.btnNavBorrowers.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavBorrowers.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavBorrowers.FlatAppearance.BorderSize = 0;
+            this.btnNavBorrowers.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavBorrowers.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavBorrowers);
+            // btnNavReservations
+            this.btnNavReservations.Name = "btnNavReservations";
+            this.btnNavReservations.Location = new System.Drawing.Point(12, 196);
+            this.btnNavReservations.Size = new System.Drawing.Size(186, 38);
+            this.btnNavReservations.TabIndex = 5;
+            this.btnNavReservations.Text = "Reservations";
+            this.btnNavReservations.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavReservations.UseVisualStyleBackColor = false;
+            this.btnNavReservations.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavReservations.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavReservations.FlatAppearance.BorderSize = 0;
+            this.btnNavReservations.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavReservations.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavReservations);
+            // btnNavCheckout
+            this.btnNavCheckout.Name = "btnNavCheckout";
+            this.btnNavCheckout.Location = new System.Drawing.Point(12, 238);
+            this.btnNavCheckout.Size = new System.Drawing.Size(186, 38);
+            this.btnNavCheckout.TabIndex = 6;
+            this.btnNavCheckout.Text = "Checkout";
+            this.btnNavCheckout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavCheckout.UseVisualStyleBackColor = false;
+            this.btnNavCheckout.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavCheckout.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavCheckout.FlatAppearance.BorderSize = 0;
+            this.btnNavCheckout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavCheckout.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavCheckout);
+            // btnNavReturns
+            this.btnNavReturns.Name = "btnNavReturns";
+            this.btnNavReturns.Location = new System.Drawing.Point(12, 280);
+            this.btnNavReturns.Size = new System.Drawing.Size(186, 38);
+            this.btnNavReturns.TabIndex = 7;
+            this.btnNavReturns.Text = "Returns";
+            this.btnNavReturns.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavReturns.UseVisualStyleBackColor = false;
+            this.btnNavReturns.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavReturns.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavReturns.FlatAppearance.BorderSize = 0;
+            this.btnNavReturns.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavReturns.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavReturns);
+            // btnNavMaintenance
+            this.btnNavMaintenance.Name = "btnNavMaintenance";
+            this.btnNavMaintenance.Location = new System.Drawing.Point(12, 322);
+            this.btnNavMaintenance.Size = new System.Drawing.Size(186, 38);
+            this.btnNavMaintenance.TabIndex = 8;
+            this.btnNavMaintenance.Text = "Maintenance";
+            this.btnNavMaintenance.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavMaintenance.UseVisualStyleBackColor = false;
+            this.btnNavMaintenance.BackColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");
+            this.btnNavMaintenance.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnNavMaintenance.FlatAppearance.BorderSize = 0;
+            this.btnNavMaintenance.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavMaintenance.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavMaintenance);
+            // btnNavReports
+            this.btnNavReports.Name = "btnNavReports";
+            this.btnNavReports.Location = new System.Drawing.Point(12, 364);
+            this.btnNavReports.Size = new System.Drawing.Size(186, 38);
+            this.btnNavReports.TabIndex = 9;
+            this.btnNavReports.Text = "Reports";
+            this.btnNavReports.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNavReports.UseVisualStyleBackColor = false;
+            this.btnNavReports.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavReports.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.btnNavReports.FlatAppearance.BorderSize = 0;
+            this.btnNavReports.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnNavReports.Padding = new System.Windows.Forms.Padding(10, 0, 0, 0);
+            this.pnlSidebar.Controls.Add(this.btnNavReports);
+            // lblUser
+            this.lblUser.Name = "lblUser";
+            this.lblUser.Location = new System.Drawing.Point(12, 730);
+            this.lblUser.Size = new System.Drawing.Size(186, 36);
+            this.lblUser.TabIndex = 10;
+            this.lblUser.Text = "Signed in: M. Reyes (Staff)";
+            this.lblUser.AutoSize = false;
+            this.lblUser.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblUser.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular);
+            this.lblUser.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.lblUser.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
+            this.pnlSidebar.Controls.Add(this.lblUser);
+            // lblTitle
+            this.lblTitle.Name = "lblTitle";
+            this.lblTitle.Location = new System.Drawing.Point(236, 20);
+            this.lblTitle.Size = new System.Drawing.Size(600, 34);
+            this.lblTitle.TabIndex = 11;
+            this.lblTitle.Text = "Maintenance Work Orders";
+            this.lblTitle.AutoSize = false;
+            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.Controls.Add(this.lblTitle);
+            // btnNewWorkOrder
+            this.btnNewWorkOrder.Name = "btnNewWorkOrder";
+            this.btnNewWorkOrder.Location = new System.Drawing.Point(1114, 18);
+            this.btnNewWorkOrder.Size = new System.Drawing.Size(140, 34);
+            this.btnNewWorkOrder.TabIndex = 12;
+            this.btnNewWorkOrder.Text = "New work order";
+            this.btnNewWorkOrder.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNewWorkOrder.UseVisualStyleBackColor = false;
+            this.btnNewWorkOrder.BackColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnNewWorkOrder.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnNewWorkOrder.FlatAppearance.BorderSize = 0;
+            this.btnNewWorkOrder.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.Controls.Add(this.btnNewWorkOrder);
+            // pnlCol0
+            this.pnlCol0.Name = "pnlCol0";
+            this.pnlCol0.Location = new System.Drawing.Point(236, 70);
+            this.pnlCol0.Size = new System.Drawing.Size(242, 670);
+            this.pnlCol0.TabIndex = 13;
+            this.pnlCol0.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.pnlCol0.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.Controls.Add(this.pnlCol0);
+            // lblCol0
+            this.lblCol0.Name = "lblCol0";
+            this.lblCol0.Location = new System.Drawing.Point(12, 12);
+            this.lblCol0.Size = new System.Drawing.Size(200, 18);
+            this.lblCol0.TabIndex = 14;
+            this.lblCol0.Text = "REPORTED";
+            this.lblCol0.AutoSize = false;
+            this.lblCol0.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblCol0.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.lblCol0.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.lblCol0.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlCol0.Controls.Add(this.lblCol0);
+            // pnlWo00
+            this.pnlWo00.Name = "pnlWo00";
+            this.pnlWo00.Location = new System.Drawing.Point(12, 40);
+            this.pnlWo00.Size = new System.Drawing.Size(216, 100);
+            this.pnlWo00.TabIndex = 15;
+            this.pnlWo00.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.pnlWo00.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlCol0.Controls.Add(this.pnlWo00);
+            // lblWoA00
+            this.lblWoA00.Name = "lblWoA00";
+            this.lblWoA00.Location = new System.Drawing.Point(10, 8);
+            this.lblWoA00.Size = new System.Drawing.Size(196, 22);
+            this.lblWoA00.TabIndex = 16;
+            this.lblWoA00.Text = "LT-117 HP ProBook";
+            this.lblWoA00.AutoSize = false;
+            this.lblWoA00.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoA00.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.lblWoA00.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.pnlWo00.Controls.Add(this.lblWoA00);
+            // lblWoB00
+            this.lblWoB00.Name = "lblWoB00";
+            this.lblWoB00.Location = new System.Drawing.Point(10, 32);
+            this.lblWoB00.Size = new System.Drawing.Size(196, 22);
+            this.lblWoB00.TabIndex = 17;
+            this.lblWoB00.Text = "Keyboard not responding";
+            this.lblWoB00.AutoSize = false;
+            this.lblWoB00.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoB00.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.lblWoB00.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlWo00.Controls.Add(this.lblWoB00);
+            // chipWo00
+            this.chipWo00.Name = "chipWo00";
+            this.chipWo00.Location = new System.Drawing.Point(10, 64);
+            this.chipWo00.Size = new System.Drawing.Size(130, 22);
+            this.chipWo00.TabIndex = 18;
+            this.chipWo00.Text = "Unassigned";
+            this.chipWo00.AutoSize = false;
+            this.chipWo00.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chipWo00.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
+            this.chipWo00.BackColor = System.Drawing.ColorTranslator.FromHtml("#E5E7EB");
+            this.chipWo00.ForeColor = System.Drawing.ColorTranslator.FromHtml("#374151");
+            this.pnlWo00.Controls.Add(this.chipWo00);
+            // pnlCol1
+            this.pnlCol1.Name = "pnlCol1";
+            this.pnlCol1.Location = new System.Drawing.Point(494, 70);
+            this.pnlCol1.Size = new System.Drawing.Size(242, 670);
+            this.pnlCol1.TabIndex = 19;
+            this.pnlCol1.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.pnlCol1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.Controls.Add(this.pnlCol1);
+            // lblCol1
+            this.lblCol1.Name = "lblCol1";
+            this.lblCol1.Location = new System.Drawing.Point(12, 12);
+            this.lblCol1.Size = new System.Drawing.Size(200, 18);
+            this.lblCol1.TabIndex = 20;
+            this.lblCol1.Text = "SCHEDULED";
+            this.lblCol1.AutoSize = false;
+            this.lblCol1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblCol1.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.lblCol1.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.lblCol1.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlCol1.Controls.Add(this.lblCol1);
+            // pnlWo10
+            this.pnlWo10.Name = "pnlWo10";
+            this.pnlWo10.Location = new System.Drawing.Point(12, 40);
+            this.pnlWo10.Size = new System.Drawing.Size(216, 100);
+            this.pnlWo10.TabIndex = 21;
+            this.pnlWo10.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.pnlWo10.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlCol1.Controls.Add(this.pnlWo10);
+            // lblWoA10
+            this.lblWoA10.Name = "lblWoA10";
+            this.lblWoA10.Location = new System.Drawing.Point(10, 8);
+            this.lblWoA10.Size = new System.Drawing.Size(196, 22);
+            this.lblWoA10.TabIndex = 22;
+            this.lblWoA10.Text = "PJ-014 Epson";
+            this.lblWoA10.AutoSize = false;
+            this.lblWoA10.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoA10.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.lblWoA10.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.pnlWo10.Controls.Add(this.lblWoA10);
+            // lblWoB10
+            this.lblWoB10.Name = "lblWoB10";
+            this.lblWoB10.Location = new System.Drawing.Point(10, 32);
+            this.lblWoB10.Size = new System.Drawing.Size(196, 22);
+            this.lblWoB10.TabIndex = 23;
+            this.lblWoB10.Text = "Lamp replacement - Dec 03";
+            this.lblWoB10.AutoSize = false;
+            this.lblWoB10.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoB10.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.lblWoB10.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlWo10.Controls.Add(this.lblWoB10);
+            // chipWo10
+            this.chipWo10.Name = "chipWo10";
+            this.chipWo10.Location = new System.Drawing.Point(10, 64);
+            this.chipWo10.Size = new System.Drawing.Size(130, 22);
+            this.chipWo10.TabIndex = 24;
+            this.chipWo10.Text = "Tech: R. Tan";
+            this.chipWo10.AutoSize = false;
+            this.chipWo10.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chipWo10.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
+            this.chipWo10.BackColor = System.Drawing.ColorTranslator.FromHtml("#DBEAFE");
+            this.chipWo10.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1E40AF");
+            this.pnlWo10.Controls.Add(this.chipWo10);
+            // pnlCol2
+            this.pnlCol2.Name = "pnlCol2";
+            this.pnlCol2.Location = new System.Drawing.Point(752, 70);
+            this.pnlCol2.Size = new System.Drawing.Size(242, 670);
+            this.pnlCol2.TabIndex = 25;
+            this.pnlCol2.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.pnlCol2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.Controls.Add(this.pnlCol2);
+            // lblCol2
+            this.lblCol2.Name = "lblCol2";
+            this.lblCol2.Location = new System.Drawing.Point(12, 12);
+            this.lblCol2.Size = new System.Drawing.Size(200, 18);
+            this.lblCol2.TabIndex = 26;
+            this.lblCol2.Text = "IN PROGRESS";
+            this.lblCol2.AutoSize = false;
+            this.lblCol2.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblCol2.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.lblCol2.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.lblCol2.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlCol2.Controls.Add(this.lblCol2);
+            // pnlWo20
+            this.pnlWo20.Name = "pnlWo20";
+            this.pnlWo20.Location = new System.Drawing.Point(12, 40);
+            this.pnlWo20.Size = new System.Drawing.Size(216, 100);
+            this.pnlWo20.TabIndex = 27;
+            this.pnlWo20.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.pnlWo20.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlCol2.Controls.Add(this.pnlWo20);
+            // lblWoA20
+            this.lblWoA20.Name = "lblWoA20";
+            this.lblWoA20.Location = new System.Drawing.Point(10, 8);
+            this.lblWoA20.Size = new System.Drawing.Size(196, 22);
+            this.lblWoA20.TabIndex = 28;
+            this.lblWoA20.Text = "LT-203 Dell";
+            this.lblWoA20.AutoSize = false;
+            this.lblWoA20.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoA20.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.lblWoA20.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.pnlWo20.Controls.Add(this.lblWoA20);
+            // lblWoB20
+            this.lblWoB20.Name = "lblWoB20";
+            this.lblWoB20.Location = new System.Drawing.Point(10, 32);
+            this.lblWoB20.Size = new System.Drawing.Size(196, 22);
+            this.lblWoB20.TabIndex = 29;
+            this.lblWoB20.Text = "Replace charger";
+            this.lblWoB20.AutoSize = false;
+            this.lblWoB20.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoB20.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.lblWoB20.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlWo20.Controls.Add(this.lblWoB20);
+            // chipWo20
+            this.chipWo20.Name = "chipWo20";
+            this.chipWo20.Location = new System.Drawing.Point(10, 64);
+            this.chipWo20.Size = new System.Drawing.Size(130, 22);
+            this.chipWo20.TabIndex = 30;
+            this.chipWo20.Text = "Vendor: ITPlus";
+            this.chipWo20.AutoSize = false;
+            this.chipWo20.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chipWo20.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
+            this.chipWo20.BackColor = System.Drawing.ColorTranslator.FromHtml("#FEF3C7");
+            this.chipWo20.ForeColor = System.Drawing.ColorTranslator.FromHtml("#92400E");
+            this.pnlWo20.Controls.Add(this.chipWo20);
+            // pnlWo21
+            this.pnlWo21.Name = "pnlWo21";
+            this.pnlWo21.Location = new System.Drawing.Point(12, 152);
+            this.pnlWo21.Size = new System.Drawing.Size(216, 100);
+            this.pnlWo21.TabIndex = 31;
+            this.pnlWo21.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.pnlWo21.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlCol2.Controls.Add(this.pnlWo21);
+            // lblWoA21
+            this.lblWoA21.Name = "lblWoA21";
+            this.lblWoA21.Location = new System.Drawing.Point(10, 8);
+            this.lblWoA21.Size = new System.Drawing.Size(196, 22);
+            this.lblWoA21.TabIndex = 32;
+            this.lblWoA21.Text = "MC-022 Shure";
+            this.lblWoA21.AutoSize = false;
+            this.lblWoA21.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoA21.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.lblWoA21.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.pnlWo21.Controls.Add(this.lblWoA21);
+            // lblWoB21
+            this.lblWoB21.Name = "lblWoB21";
+            this.lblWoB21.Location = new System.Drawing.Point(10, 32);
+            this.lblWoB21.Size = new System.Drawing.Size(196, 22);
+            this.lblWoB21.TabIndex = 33;
+            this.lblWoB21.Text = "Cable repair";
+            this.lblWoB21.AutoSize = false;
+            this.lblWoB21.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoB21.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.lblWoB21.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlWo21.Controls.Add(this.lblWoB21);
+            // chipWo21
+            this.chipWo21.Name = "chipWo21";
+            this.chipWo21.Location = new System.Drawing.Point(10, 64);
+            this.chipWo21.Size = new System.Drawing.Size(130, 22);
+            this.chipWo21.TabIndex = 34;
+            this.chipWo21.Text = "Tech: R. Tan";
+            this.chipWo21.AutoSize = false;
+            this.chipWo21.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chipWo21.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
+            this.chipWo21.BackColor = System.Drawing.ColorTranslator.FromHtml("#FEF3C7");
+            this.chipWo21.ForeColor = System.Drawing.ColorTranslator.FromHtml("#92400E");
+            this.pnlWo21.Controls.Add(this.chipWo21);
+            // pnlCol3
+            this.pnlCol3.Name = "pnlCol3";
+            this.pnlCol3.Location = new System.Drawing.Point(1010, 70);
+            this.pnlCol3.Size = new System.Drawing.Size(242, 670);
+            this.pnlCol3.TabIndex = 35;
+            this.pnlCol3.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.pnlCol3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.Controls.Add(this.pnlCol3);
+            // lblCol3
+            this.lblCol3.Name = "lblCol3";
+            this.lblCol3.Location = new System.Drawing.Point(12, 12);
+            this.lblCol3.Size = new System.Drawing.Size(200, 18);
+            this.lblCol3.TabIndex = 36;
+            this.lblCol3.Text = "COMPLETED";
+            this.lblCol3.AutoSize = false;
+            this.lblCol3.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblCol3.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.lblCol3.BackColor = System.Drawing.ColorTranslator.FromHtml("#E9EEF3");
+            this.lblCol3.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlCol3.Controls.Add(this.lblCol3);
+            // pnlWo30
+            this.pnlWo30.Name = "pnlWo30";
+            this.pnlWo30.Location = new System.Drawing.Point(12, 40);
+            this.pnlWo30.Size = new System.Drawing.Size(216, 100);
+            this.pnlWo30.TabIndex = 37;
+            this.pnlWo30.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.pnlWo30.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlCol3.Controls.Add(this.pnlWo30);
+            // lblWoA30
+            this.lblWoA30.Name = "lblWoA30";
+            this.lblWoA30.Location = new System.Drawing.Point(10, 8);
+            this.lblWoA30.Size = new System.Drawing.Size(196, 22);
+            this.lblWoA30.TabIndex = 38;
+            this.lblWoA30.Text = "TR-008 Tripod";
+            this.lblWoA30.AutoSize = false;
+            this.lblWoA30.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoA30.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.lblWoA30.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.pnlWo30.Controls.Add(this.lblWoA30);
+            // lblWoB30
+            this.lblWoB30.Name = "lblWoB30";
+            this.lblWoB30.Location = new System.Drawing.Point(10, 32);
+            this.lblWoB30.Size = new System.Drawing.Size(196, 22);
+            this.lblWoB30.TabIndex = 39;
+            this.lblWoB30.Text = "Head tightened";
+            this.lblWoB30.AutoSize = false;
+            this.lblWoB30.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblWoB30.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.lblWoB30.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlWo30.Controls.Add(this.lblWoB30);
+            // chipWo30
+            this.chipWo30.Name = "chipWo30";
+            this.chipWo30.Location = new System.Drawing.Point(10, 64);
+            this.chipWo30.Size = new System.Drawing.Size(130, 22);
+            this.chipWo30.TabIndex = 40;
+            this.chipWo30.Text = "Cost recorded";
+            this.chipWo30.AutoSize = false;
+            this.chipWo30.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chipWo30.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
+            this.chipWo30.BackColor = System.Drawing.ColorTranslator.FromHtml("#D1FAE5");
+            this.chipWo30.ForeColor = System.Drawing.ColorTranslator.FromHtml("#065F46");
+            this.pnlWo30.Controls.Add(this.chipWo30);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.ClientSize = new System.Drawing.Size(1280, 780);
+            this.BackColor = System.Drawing.ColorTranslator.FromHtml("#F2F5F8");this.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;this.MaximizeBox = false;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Name = "MaintenanceForm";this.Text = "EquipTrack - Maintenance Work Orders";
+            this.ResumeLayout(false);this.PerformLayout();
+        }
+    }
+}
