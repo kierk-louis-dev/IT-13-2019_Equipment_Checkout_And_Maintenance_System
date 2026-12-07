@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -16,6 +17,8 @@ namespace EquipTrack
         {
             ["Dashboard"] = typeof(DashboardForm),
             ["Equipment"] = typeof(EquipmentForm),
+            ["Borrowers"] = typeof(BorrowerForm),
+            ["Reservations"] = typeof(ReservationForm),
             ["Checkout"] = typeof(CheckoutForm),
             ["Returns"] = typeof(ReturnForm),
             ["Maintenance"] = typeof(MaintenanceForm)
@@ -27,8 +30,17 @@ namespace EquipTrack
             currentRole = role;
         }
 
+        public static bool IsDesignTime(Component component)
+        {
+            return LicenseManager.UsageMode == LicenseUsageMode.Designtime ||
+                (component != null && component.Site != null && component.Site.DesignMode);
+        }
+
         public static void Wire(Form form)
         {
+            if (IsDesignTime(form))
+                return;
+
             AddLogoutButton(form);
 
             Control[] userLabels = form.Controls.Find("lblUser", true);

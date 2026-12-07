@@ -23,135 +23,163 @@ namespace EquipTrack
 
         private void InitializeComponent()
         {
-            this.SuspendLayout();
-            this.pnlBrand = new System.Windows.Forms.Panel();
-            this.lblBrand = new System.Windows.Forms.Label();
-            this.lblTag = new System.Windows.Forms.Label();
-            this.lblSignIn = new System.Windows.Forms.Label();
-            this.lblRole = new System.Windows.Forms.Label();
-            this.cmbRole = new System.Windows.Forms.ComboBox();
-            this.lblUsername = new System.Windows.Forms.Label();
-            this.txtUsername = new System.Windows.Forms.TextBox();
-            this.lblPassword = new System.Windows.Forms.Label();
-            this.txtPassword = new System.Windows.Forms.TextBox();
-            this.btnSignIn = new System.Windows.Forms.Button();
+            pnlBrand = new System.Windows.Forms.Panel();
+            lblBrand = new System.Windows.Forms.Label();
+            lblTag = new System.Windows.Forms.Label();
+            lblSignIn = new System.Windows.Forms.Label();
+            lblRole = new System.Windows.Forms.Label();
+            cmbRole = new System.Windows.Forms.ComboBox();
+            lblUsername = new System.Windows.Forms.Label();
+            txtUsername = new System.Windows.Forms.TextBox();
+            lblPassword = new System.Windows.Forms.Label();
+            txtPassword = new System.Windows.Forms.TextBox();
+            btnSignIn = new System.Windows.Forms.Button();
+            pnlBrand.SuspendLayout();
+            SuspendLayout();
+            // 
             // pnlBrand
-            this.pnlBrand.Name = "pnlBrand";
-            this.pnlBrand.Location = new System.Drawing.Point(0, 0);
-            this.pnlBrand.Size = new System.Drawing.Size(560, 780);
-            this.pnlBrand.TabIndex = 0;
-            this.pnlBrand.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
-            this.Controls.Add(this.pnlBrand);
+            // 
+            pnlBrand.BackColor = System.Drawing.Color.FromArgb(20, 33, 61);
+            pnlBrand.Controls.Add(lblBrand);
+            pnlBrand.Controls.Add(lblTag);
+            pnlBrand.Location = new System.Drawing.Point(0, 0);
+            pnlBrand.Name = "pnlBrand";
+            pnlBrand.Size = new System.Drawing.Size(560, 780);
+            pnlBrand.TabIndex = 0;
+            // 
             // lblBrand
-            this.lblBrand.Name = "lblBrand";
-            this.lblBrand.Location = new System.Drawing.Point(60, 560);
-            this.lblBrand.Size = new System.Drawing.Size(440, 60);
-            this.lblBrand.TabIndex = 1;
-            this.lblBrand.Text = "EquipTrack";
-            this.lblBrand.AutoSize = false;
-            this.lblBrand.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblBrand.Font = new System.Drawing.Font("Segoe UI", 32F, System.Drawing.FontStyle.Bold);
-            this.lblBrand.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
-            this.lblBrand.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
-            this.pnlBrand.Controls.Add(this.lblBrand);
+            // 
+            lblBrand.BackColor = System.Drawing.Color.FromArgb(20, 33, 61);
+            lblBrand.Font = new System.Drawing.Font("Segoe UI", 32F, System.Drawing.FontStyle.Bold);
+            lblBrand.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            lblBrand.Location = new System.Drawing.Point(60, 560);
+            lblBrand.Name = "lblBrand";
+            lblBrand.Size = new System.Drawing.Size(440, 60);
+            lblBrand.TabIndex = 1;
+            lblBrand.Text = "EquipTrack";
+            lblBrand.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // lblTag
-            this.lblTag.Name = "lblTag";
-            this.lblTag.Location = new System.Drawing.Point(60, 625);
-            this.lblTag.Size = new System.Drawing.Size(440, 60);
-            this.lblTag.TabIndex = 2;
-            this.lblTag.Text = "Shared equipment that is easy to find, accountable, and ready for use.";
-            this.lblTag.AutoSize = false;
-            this.lblTag.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblTag.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Regular);
-            this.lblTag.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
-            this.lblTag.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
-            this.pnlBrand.Controls.Add(this.lblTag);
+            // 
+            lblTag.BackColor = System.Drawing.Color.FromArgb(20, 33, 61);
+            lblTag.Font = new System.Drawing.Font("Segoe UI", 11F);
+            lblTag.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225);
+            lblTag.Location = new System.Drawing.Point(60, 625);
+            lblTag.Name = "lblTag";
+            lblTag.Size = new System.Drawing.Size(440, 60);
+            lblTag.TabIndex = 2;
+            lblTag.Text = "Shared equipment that is easy to find, accountable, and ready for use.";
+            lblTag.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // lblSignIn
-            this.lblSignIn.Name = "lblSignIn";
-            this.lblSignIn.Location = new System.Drawing.Point(680, 200);
-            this.lblSignIn.Size = new System.Drawing.Size(380, 40);
-            this.lblSignIn.TabIndex = 3;
-            this.lblSignIn.Text = "Sign in";
-            this.lblSignIn.AutoSize = false;
-            this.lblSignIn.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblSignIn.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
-            this.lblSignIn.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
-            this.Controls.Add(this.lblSignIn);
+            // 
+            lblSignIn.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
+            lblSignIn.ForeColor = System.Drawing.Color.FromArgb(27, 36, 51);
+            lblSignIn.Location = new System.Drawing.Point(680, 200);
+            lblSignIn.Name = "lblSignIn";
+            lblSignIn.Size = new System.Drawing.Size(380, 40);
+            lblSignIn.TabIndex = 3;
+            lblSignIn.Text = "Sign in";
+            lblSignIn.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // lblRole
-            this.lblRole.Name = "lblRole";
-            this.lblRole.Location = new System.Drawing.Point(680, 260);
-            this.lblRole.Size = new System.Drawing.Size(380, 16);
-            this.lblRole.TabIndex = 4;
-            this.lblRole.Text = "ROLE";
-            this.lblRole.AutoSize = false;
-            this.lblRole.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblRole.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
-            this.lblRole.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblRole);
+            // 
+            lblRole.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            lblRole.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblRole.Location = new System.Drawing.Point(680, 260);
+            lblRole.Name = "lblRole";
+            lblRole.Size = new System.Drawing.Size(380, 16);
+            lblRole.TabIndex = 4;
+            lblRole.Text = "ROLE";
+            lblRole.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // cmbRole
-            this.cmbRole.Name = "cmbRole";
-            this.cmbRole.Location = new System.Drawing.Point(680, 278);
-            this.cmbRole.Size = new System.Drawing.Size(380, 27);
-            this.cmbRole.TabIndex = 5;
-            this.cmbRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbRole.Items.AddRange(new object[] { "Admin / Equipment Manager", "Staff", "Borrower" });
-            this.cmbRole.SelectedIndex = 0;
-            this.Controls.Add(this.cmbRole);
+            // 
+            cmbRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cmbRole.Items.AddRange(new object[] { "Admin / Equipment Manager", "Staff", "Borrower" });
+            cmbRole.Location = new System.Drawing.Point(680, 278);
+            cmbRole.Name = "cmbRole";
+            cmbRole.Size = new System.Drawing.Size(380, 23);
+            cmbRole.TabIndex = 5;
+            cmbRole.SelectedIndexChanged += cmbRole_SelectedIndexChanged;
+            // 
             // lblUsername
-            this.lblUsername.Name = "lblUsername";
-            this.lblUsername.Location = new System.Drawing.Point(680, 330);
-            this.lblUsername.Size = new System.Drawing.Size(380, 16);
-            this.lblUsername.TabIndex = 6;
-            this.lblUsername.Text = "USERNAME";
-            this.lblUsername.AutoSize = false;
-            this.lblUsername.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblUsername.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
-            this.lblUsername.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblUsername);
+            // 
+            lblUsername.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            lblUsername.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblUsername.Location = new System.Drawing.Point(680, 330);
+            lblUsername.Name = "lblUsername";
+            lblUsername.Size = new System.Drawing.Size(380, 16);
+            lblUsername.TabIndex = 6;
+            lblUsername.Text = "USERNAME";
+            lblUsername.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // txtUsername
-            this.txtUsername.Name = "txtUsername";
-            this.txtUsername.Location = new System.Drawing.Point(680, 348);
-            this.txtUsername.Size = new System.Drawing.Size(380, 27);
-            this.txtUsername.TabIndex = 7;
-            this.txtUsername.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.Controls.Add(this.txtUsername);
+            // 
+            txtUsername.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            txtUsername.Location = new System.Drawing.Point(680, 348);
+            txtUsername.Name = "txtUsername";
+            txtUsername.Size = new System.Drawing.Size(380, 23);
+            txtUsername.TabIndex = 7;
+            // 
             // lblPassword
-            this.lblPassword.Name = "lblPassword";
-            this.lblPassword.Location = new System.Drawing.Point(680, 400);
-            this.lblPassword.Size = new System.Drawing.Size(380, 16);
-            this.lblPassword.TabIndex = 8;
-            this.lblPassword.Text = "PASSWORD";
-            this.lblPassword.AutoSize = false;
-            this.lblPassword.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblPassword.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
-            this.lblPassword.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblPassword);
+            // 
+            lblPassword.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            lblPassword.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblPassword.Location = new System.Drawing.Point(680, 400);
+            lblPassword.Name = "lblPassword";
+            lblPassword.Size = new System.Drawing.Size(380, 16);
+            lblPassword.TabIndex = 8;
+            lblPassword.Text = "PASSWORD";
+            lblPassword.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // txtPassword
-            this.txtPassword.Name = "txtPassword";
-            this.txtPassword.Location = new System.Drawing.Point(680, 418);
-            this.txtPassword.Size = new System.Drawing.Size(380, 27);
-            this.txtPassword.TabIndex = 9;
-            this.txtPassword.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.txtPassword.UseSystemPasswordChar = true;
-            this.Controls.Add(this.txtPassword);
+            // 
+            txtPassword.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            txtPassword.Location = new System.Drawing.Point(680, 418);
+            txtPassword.Name = "txtPassword";
+            txtPassword.Size = new System.Drawing.Size(380, 23);
+            txtPassword.TabIndex = 9;
+            txtPassword.UseSystemPasswordChar = true;
+            // 
             // btnSignIn
-            this.btnSignIn.Name = "btnSignIn";
-            this.btnSignIn.Location = new System.Drawing.Point(680, 480);
-            this.btnSignIn.Size = new System.Drawing.Size(380, 34);
-            this.btnSignIn.TabIndex = 10;
-            this.btnSignIn.Text = "Sign in";
-            this.btnSignIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSignIn.UseVisualStyleBackColor = false;
-            this.btnSignIn.BackColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnSignIn.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnSignIn.FlatAppearance.BorderSize = 0;
-            this.btnSignIn.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.Controls.Add(this.btnSignIn);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1280, 780);
-            this.BackColor = System.Drawing.ColorTranslator.FromHtml("#F2F5F8");this.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;this.MaximizeBox = false;
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Name = "LoginForm";this.Text = "EquipTrack - Login";
-            this.ResumeLayout(false);this.PerformLayout();
+            // 
+            btnSignIn.BackColor = System.Drawing.Color.FromArgb(15, 118, 110);
+            btnSignIn.FlatAppearance.BorderSize = 0;
+            btnSignIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnSignIn.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            btnSignIn.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            btnSignIn.Location = new System.Drawing.Point(680, 480);
+            btnSignIn.Name = "btnSignIn";
+            btnSignIn.Size = new System.Drawing.Size(380, 34);
+            btnSignIn.TabIndex = 10;
+            btnSignIn.Text = "Sign in";
+            btnSignIn.UseVisualStyleBackColor = false;
+            // 
+            // LoginForm
+            // 
+            AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
+            AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            BackColor = System.Drawing.Color.FromArgb(242, 245, 248);
+            ClientSize = new System.Drawing.Size(1280, 780);
+            Controls.Add(pnlBrand);
+            Controls.Add(lblSignIn);
+            Controls.Add(lblRole);
+            Controls.Add(cmbRole);
+            Controls.Add(lblUsername);
+            Controls.Add(txtUsername);
+            Controls.Add(lblPassword);
+            Controls.Add(txtPassword);
+            Controls.Add(btnSignIn);
+            Font = new System.Drawing.Font("Segoe UI", 9F);
+            FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            Name = "LoginForm";
+            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            Text = "EquipTrack - Login";
+            pnlBrand.ResumeLayout(false);
+            ResumeLayout(false);
+            PerformLayout();
         }
     }
 }
