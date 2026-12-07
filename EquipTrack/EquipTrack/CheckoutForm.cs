@@ -7,6 +7,7 @@ namespace EquipTrack
         public CheckoutForm()
         {
             InitializeComponent();
+            FormNavigation.Wire(this);
         }
     }
 }
