@@ -7,6 +7,7 @@ namespace EquipTrack
         public MaintenanceForm()
         {
             InitializeComponent();
+            FormNavigation.Wire(this);
         }
     }
 }
