@@ -19,6 +19,9 @@ namespace EquipTrack
         public LoginForm()
         {
             InitializeComponent();
+            if (FormNavigation.IsDesignTime(this))
+                return;
+
             btnSignIn.Click += btnSignIn_Click;
             AcceptButton = btnSignIn;
         }
@@ -92,6 +95,11 @@ namespace EquipTrack
                 Password = password;
                 Role = role;
             }
+        }
+
+        private void cmbRole_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

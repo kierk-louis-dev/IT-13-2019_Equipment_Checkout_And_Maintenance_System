@@ -7,6 +7,9 @@ namespace EquipTrack
         public ReturnForm()
         {
             InitializeComponent();
+            if (FormNavigation.IsDesignTime(this))
+                return;
+
             FormNavigation.Wire(this);
         }
     }
