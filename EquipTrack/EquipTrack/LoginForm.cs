@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
+using EquipTrack.Services;
 
 namespace EquipTrack
 {
@@ -13,7 +14,7 @@ namespace EquipTrack
         {
             new DemoUser("admin", "admin123", "Admin / Equipment Manager"),
             new DemoUser("staff", "staff123", "Staff"),
-            new DemoUser("borrower", "borrower123", "Borrower")
+            new DemoUser("borrower", "borrower123", "Borrower", "BRW-1001")
         };
 
         public LoginForm()
@@ -22,6 +23,10 @@ namespace EquipTrack
             if (FormNavigation.IsDesignTime(this))
                 return;
 
+            FormNavigation.EnableResponsiveLayout(this);
+            btnSignIn.FlatAppearance.MouseOverBackColor = System.Drawing.ColorTranslator.FromHtml("#493596");
+            btnSignIn.FlatAppearance.MouseDownBackColor = System.Drawing.ColorTranslator.FromHtml("#392977");
+            btnSignIn.AccessibleName = "Sign in";
             btnSignIn.Click += btnSignIn_Click;
             AcceptButton = btnSignIn;
         }
@@ -73,6 +78,8 @@ namespace EquipTrack
             }
 
             FormNavigation.SetCurrentUser(user.Username, user.Role);
+            if (!string.IsNullOrWhiteSpace(user.BorrowerCode))
+                FormNavigation.SetCurrentBorrower(new BorrowerManager().Find(user.BorrowerCode)?.UserId);
             var dashboard = new DashboardForm(user.Username, user.Role);
             dashboard.FormClosed += (s, args) =>
             {
@@ -88,12 +95,14 @@ namespace EquipTrack
             public string Username { get; }
             public string Password { get; }
             public string Role { get; }
+            public string BorrowerCode { get; }
 
-            public DemoUser(string username, string password, string role)
+            public DemoUser(string username, string password, string role, string borrowerCode = null)
             {
                 Username = username;
                 Password = password;
                 Role = role;
+                BorrowerCode = borrowerCode;
             }
         }
 

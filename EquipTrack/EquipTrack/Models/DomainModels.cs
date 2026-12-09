@@ -168,10 +168,15 @@ namespace EquipTrack.Models
 
         public bool Overlaps(Reservation other)
         {
-            if (other == null || Status == ReservationStatus.Cancelled || other.Status == ReservationStatus.Cancelled)
+            if (other == null || IsNonBlocking(Status) || IsNonBlocking(other.Status))
                 return false;
 
             return PickupDate.Date <= other.ReturnDate.Date && ReturnDate.Date >= other.PickupDate.Date;
+        }
+
+        private static bool IsNonBlocking(ReservationStatus status)
+        {
+            return status == ReservationStatus.Cancelled || status == ReservationStatus.Declined || status == ReservationStatus.Waitlisted;
         }
     }
 
@@ -216,9 +221,19 @@ namespace EquipTrack.Models
         public int CheckoutId { get; set; }
         public DateTime ReturnedAt { get; set; } = DateTime.Now;
         public EquipmentCondition ReturnedCondition { get; set; }
+        public string IssueType { get; set; }
         public string MissingAccessories { get; set; }
         public string Notes { get; set; }
+        public string PhotoPath { get; set; }
         public bool RequiresMaintenance { get; set; }
+        public List<ReturnItemAssessment> Items { get; set; } = new List<ReturnItemAssessment>();
+    }
+
+    public sealed class ReturnItemAssessment
+    {
+        public int EquipmentId { get; set; }
+        public EquipmentCondition ConditionAtReturn { get; set; }
+        public bool Missing { get; set; }
     }
 
     public sealed class ConditionReport
@@ -253,6 +268,7 @@ namespace EquipTrack.Models
         public decimal Cost { get; set; }
         public string WorkPerformed { get; set; }
         public MaintenanceStatus Status { get; set; } = MaintenanceStatus.Reported;
+        public EquipmentStatus? EquipmentStatusBeforeMaintenance { get; set; }
         public DateTime ReportedAt { get; set; } = DateTime.Now;
     }
 

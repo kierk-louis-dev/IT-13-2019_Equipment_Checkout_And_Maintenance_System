@@ -30,9 +30,15 @@ namespace EquipTrack
 
         private void ClearInputs(object sender, EventArgs e)
         {
+            selectedBorrower = null;
+            selectedEquipment = null;
             txtBorrowerId.Clear();
             txtAssetTag.Clear();
-            lblBName.Text = string.Empty;
+            lblBName.Text = "Checkout cleared. Select a borrower and equipment.";
+            lblBName.ForeColor = Color.FromArgb(71, 85, 105);
+            dtpCheckoutDate.Value = DateTime.Today;
+            dtpDueDate.Value = DateTime.Today.AddDays(7);
+            cmbCondition.SelectedItem = EquipmentCondition.Good;
         }
 
         private void FindBorrower(object sender, EventArgs e)
@@ -70,8 +76,18 @@ namespace EquipTrack
                 ConditionAtCheckout = (EquipmentCondition)cmbCondition.SelectedItem
             };
             checkout.Items.Add(new CheckoutItem { EquipmentId = selectedEquipment.EquipmentId, ConditionAtCheckout = checkout.ConditionAtCheckout });
-            checkoutManager.Add(checkout);
+            try
+            {
+                checkoutManager.Add(checkout);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("The checkout could not be saved: " + ex.Message, "Save failed",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             MessageBox.Show("Checkout recorded successfully.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ClearInputs(sender, e);
         }
     }
 }
