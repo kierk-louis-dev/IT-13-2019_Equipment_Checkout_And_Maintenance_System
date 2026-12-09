@@ -10,4 +10,18 @@
 		<RootNamespace>EquipTrack</RootNamespace>
 		<AssemblyName>EquipTrack</AssemblyName>
 	</PropertyGroup>
+  <ItemGroup>
+    <Compile Update="BorrowerForm.cs;CheckoutForm.cs;ReservationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="BorrowerForm.Designer.cs">
+      <DependentUpon>BorrowerForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="CheckoutForm.Designer.cs">
+      <DependentUpon>CheckoutForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ReservationForm.Designer.cs">
+      <DependentUpon>ReservationForm.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

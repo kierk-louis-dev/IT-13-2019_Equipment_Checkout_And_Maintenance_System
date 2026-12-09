@@ -52,7 +52,31 @@ namespace EquipTrack
 
             dgvEquipment.Rows.Clear();
             foreach (Equipment item in items)
-                dgvEquipment.Rows.Add(item.AssetTag, item.Name, item.Category, item.StorageLocation, item.Status.ToString());
+            {
+                int rowIndex = dgvEquipment.Rows.Add(item.AssetTag, item.Name, item.Category, item.StorageLocation, item.Status.ToString());
+                DataGridViewCellStyle statusStyle = dgvEquipment.Rows[rowIndex].Cells[4].Style;
+                statusStyle.ForeColor = GetStatusColor(item.Status);
+                statusStyle.SelectionForeColor = statusStyle.ForeColor;
+            }
+        }
+
+        private static Color GetStatusColor(EquipmentStatus status)
+        {
+            switch (status)
+            {
+                case EquipmentStatus.Available:
+                    return Color.FromArgb(6, 95, 70);
+                case EquipmentStatus.Reserved:
+                    return Color.FromArgb(91, 67, 181);
+                case EquipmentStatus.CheckedOut:
+                    return Color.FromArgb(30, 64, 175);
+                case EquipmentStatus.UnderMaintenance:
+                    return Color.FromArgb(146, 64, 14);
+                case EquipmentStatus.Lost:
+                    return Color.FromArgb(153, 27, 27);
+                default:
+                    return Color.FromArgb(32, 37, 54);
+            }
         }
 
         private void EquipmentSelected(object sender, DataGridViewCellEventArgs e)

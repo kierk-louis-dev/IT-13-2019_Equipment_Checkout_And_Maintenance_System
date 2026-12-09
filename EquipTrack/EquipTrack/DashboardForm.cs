@@ -64,7 +64,7 @@ namespace EquipTrack
                 Location = new System.Drawing.Point(1114, 18),
                 Size = new System.Drawing.Size(140, 34),
                 FlatStyle = System.Windows.Forms.FlatStyle.Flat,
-                BackColor = System.Drawing.ColorTranslator.FromHtml("#0F766E"),
+                BackColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5"),
                 ForeColor = System.Drawing.Color.White,
                 Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold),
                 UseVisualStyleBackColor = false,

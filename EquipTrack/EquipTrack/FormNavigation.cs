@@ -173,7 +173,7 @@ namespace EquipTrack
                 Location = new System.Drawing.Point(12, 680),
                 Size = new System.Drawing.Size(186, 36),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D"),
+                BackColor = System.Drawing.ColorTranslator.FromHtml("#202334"),
                 ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1"),
                 TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
                 Padding = new Padding(10, 0, 0, 0),
