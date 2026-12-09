@@ -6,11 +6,15 @@ EquipTrack is a Windows Forms desktop prototype for tracking shared equipment ch
 
 - Changed the project target to .NET Framework 4.8.
 - Added demo sign-in accounts for Admin, Staff, and Borrower roles.
-- Added role-based sidebar access and equipment action visibility.
-- Connected navigation between the implemented Dashboard, Equipment, Checkout, Returns, and Maintenance forms.
+- Added role-based navigation and action visibility.
+- Connected Dashboard, Equipment, Borrowers, Reservations, Checkout, Returns, and Maintenance workflows.
+- Added equipment create/edit, stock adjustment, retirement, and history actions.
+- Added reservation approval, decline, and borrower cancellation.
+- Added return assessment and maintenance work-order creation/status updates.
+- Added responsive resizing for the main application forms.
+- Added local XML persistence for equipment, borrowers, reservations, checkouts, returns, and maintenance work orders.
 - Added a Log out button that returns to the login screen.
-- Updated the Borrower Dashboard to use the Staff Dashboard layout, with a Browse equipment action in place of New checkout.
-- Fixed sidebar buttons so allowed pages can be opened.
+- Updated the dashboard to show counts and active due items from saved application data.
 
 ## Demo accounts
 
@@ -22,7 +26,7 @@ Choose the matching role on the login screen:
 | Staff | `staff` | `staff123` |
 | Borrower | `borrower` | `borrower123` |
 
-These accounts are for demonstration only. Login is not connected to a database.
+These accounts are for demonstration only. Login is hard-coded and is not suitable for real accounts.
 
 ## Run the application
 
@@ -32,10 +36,11 @@ From the repository root, run:
 dotnet run --project .\EquipTrack\EquipTrack\EquipTrack.csproj
 ```
 
-The project targets .NET Framework 4.8 and requires its developer/targeting pack to build.
+The project targets .NET Framework 4.8 and requires its developer/targeting pack to build. Application data is saved to `%LOCALAPPDATA%\EquipTrack\equipment-data.xml` on this computer.
 
 ## Current limitations
 
-- Borrowers, Reservations, and Reports pages are not implemented yet, so their links are hidden.
-- Dashboard counts and alerts are sample UI values, not live database data.
-- There is no database, persistent user store, or real checkout/reservation history yet.
+- Reports are not implemented yet, so the Reports link remains hidden.
+- Saved XML data is local to one Windows account and is not a shared or multi-user database.
+- Login accounts remain demo credentials; passwords are not stored securely or managed through the saved borrower records.
+- Return photo attachments are saved as file paths, so the selected image must remain at that location to stay accessible.

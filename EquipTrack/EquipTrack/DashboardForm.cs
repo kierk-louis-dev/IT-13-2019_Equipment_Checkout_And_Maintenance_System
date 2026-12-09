@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Windows.Forms;
 using EquipTrack.Models;
 using EquipTrack.Services;
@@ -13,7 +15,7 @@ namespace EquipTrack
                 return;
 
             ApplyRoleView(FormNavigation.CurrentRole);
-            LoadSampleDashboardData();
+            LoadDashboardData();
             FormNavigation.Wire(this);
         }
 
@@ -25,11 +27,11 @@ namespace EquipTrack
 
             FormNavigation.SetCurrentUser(username, role);
             ApplyRoleView(role);
-            LoadSampleDashboardData();
+            LoadDashboardData();
             FormNavigation.Wire(this);
         }
 
-        private void LoadSampleDashboardData()
+        private void LoadDashboardData()
         {
             var reportManager = new ReportManager();
             lblStatNum0.Text = reportManager.CountByStatus(EquipmentStatus.Available).ToString();
@@ -42,12 +44,46 @@ namespace EquipTrack
             lblStatCap3.Text = "Under maintenance";
 
             dgvDue.Rows.Clear();
-            dgvDue.Rows.Add("LAP-014", "Morgan Santos", "Dell Latitude Laptop", "Overdue");
-            dgvDue.Rows.Add("CAM-001", "Jamie Rivera", "Canon EOS Camera", "Due in 2 days");
-            chipAlert0.Text = reportManager.OverdueCheckoutCount() + " overdue checkout" + (reportManager.OverdueCheckoutCount() == 1 ? "" : "s");
-            chipAlert1.Text = reportManager.PendingReservationCount() + " pending reservation" + (reportManager.PendingReservationCount() == 1 ? "" : "s");
-            chipAlert2.Text = "1 maintenance item scheduled";
-            chipAlert3.Text = "Review borrower standing";
+            bool borrowerRole = string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase);
+            int? borrowerId = borrowerRole
+                ? FormNavigation.CurrentBorrowerId
+                : (int?)null;
+
+            var dueCheckouts = InMemoryStore.Checkouts
+                .Where(item => !item.ActualReturnDate.HasValue && (!borrowerRole || (borrowerId.HasValue && item.BorrowerId == borrowerId.Value)))
+                .OrderBy(item => item.DueDate)
+                .ToList();
+            if (borrowerRole)
+            {
+                lblStatNum1.Text = dueCheckouts.Sum(item => item.Items.Count).ToString();
+                lblStatNum2.Text = dueCheckouts.Count(item => item.IsOverdue()).ToString();
+            }
+            foreach (Checkout checkout in dueCheckouts)
+            {
+                Borrower borrower = InMemoryStore.Borrowers.FirstOrDefault(item => item.UserId == checkout.BorrowerId);
+                string status = checkout.IsOverdue()
+                    ? "Overdue by " + checkout.OverdueDays() + " day(s)"
+                    : "Due " + checkout.DueDate.ToShortDateString();
+                foreach (CheckoutItem checkoutItem in checkout.Items)
+                {
+                    Equipment equipment = InMemoryStore.Equipment.FirstOrDefault(item => item.EquipmentId == checkoutItem.EquipmentId);
+                    if (equipment != null)
+                        dgvDue.Rows.Add(equipment.Name, borrower?.FullName ?? "Unknown borrower", checkout.DueDate.ToShortDateString(), status);
+                }
+            }
+
+            if (dgvDue.Rows.Count == 0)
+                dgvDue.Rows.Add("No active checkouts", "", "", "");
+            int overdueCount = borrowerRole ? dueCheckouts.Count(item => item.IsOverdue()) : reportManager.OverdueCheckoutCount();
+            int pendingReservations = borrowerRole && borrowerId.HasValue
+                ? InMemoryStore.Reservations.Count(item => item.BorrowerId == borrowerId.Value && item.Status == ReservationStatus.Pending)
+                : reportManager.PendingReservationCount();
+            chipAlert0.Text = overdueCount + " overdue checkout" + (overdueCount == 1 ? "" : "s");
+            chipAlert1.Text = pendingReservations + " pending reservation" + (pendingReservations == 1 ? "" : "s");
+            int maintenanceDue = InMemoryStore.MaintenanceRequests.Count(item => item.Status == MaintenanceStatus.Scheduled && item.ScheduledDate.HasValue && item.ScheduledDate.Value.Date <= DateTime.Today.AddDays(7));
+            int openWorkOrders = InMemoryStore.MaintenanceRequests.Count(item => item.Status != MaintenanceStatus.Completed && item.Status != MaintenanceStatus.Cancelled);
+            chipAlert2.Text = maintenanceDue + " maintenance item(s) due this week";
+            chipAlert3.Text = openWorkOrders + " open maintenance work order(s)";
         }
 
         private void ApplyRoleView(string role)
