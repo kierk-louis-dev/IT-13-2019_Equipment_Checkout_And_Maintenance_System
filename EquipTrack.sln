@@ -1,5 +1,5 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EquipTrack", "EquipTrack\EquipTrack.csproj", "{6F1B0A52-3C9E-4B7D-9A41-2D5E8C7B1A90}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EquipTrack", "EquipTrack\EquipTrack\EquipTrack.csproj", "{6F1B0A52-3C9E-4B7D-9A41-2D5E8C7B1A90}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
