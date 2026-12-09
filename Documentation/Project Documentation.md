@@ -22,7 +22,7 @@ The current implementation provides a WinForms UI prototype with role-based demo
 
 ## Technology
 - C#
-- .NET Framework 4.8
+- .NET 10 for Windows
 - Windows Forms
 - SQL Server planned for persistence
 - Git/GitHub for version control

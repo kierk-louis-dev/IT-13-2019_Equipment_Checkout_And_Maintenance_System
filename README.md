@@ -4,7 +4,7 @@ EquipTrack is a Windows Forms desktop prototype for tracking shared equipment ch
 
 ## Recent UI updates
 
-- Changed the project target to .NET Framework 4.8.
+- Upgraded the project target to .NET 10 for Windows.
 - Added demo sign-in accounts for Admin, Staff, and Borrower roles.
 - Added role-based navigation and action visibility.
 - Connected Dashboard, Equipment, Borrowers, Reservations, Checkout, Returns, and Maintenance workflows.
@@ -36,7 +36,7 @@ From the repository root, run:
 dotnet run --project .\EquipTrack\EquipTrack\EquipTrack.csproj
 ```
 
-The project targets .NET Framework 4.8 and requires its developer/targeting pack to build. Application data is saved to `%LOCALAPPDATA%\EquipTrack\equipment-data.xml` on this computer.
+The project targets .NET 10 for Windows and requires the .NET 10 SDK to build. Application data is saved to `%LOCALAPPDATA%\EquipTrack\equipment-data.xml` on this computer.
 
 ## Current limitations
 
