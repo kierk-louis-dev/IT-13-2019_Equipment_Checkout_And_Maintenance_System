@@ -20,6 +20,7 @@ namespace EquipTrack
 
             btnSave.Click += SaveBorrower;
             btnClear.Click += (sender, e) => ClearInputs();
+            btnBack.Click += (sender, e) => Close();
             grid.CellClick += SelectBorrower;
             LoadBorrowers();
             FormNavigation.Wire(this);
