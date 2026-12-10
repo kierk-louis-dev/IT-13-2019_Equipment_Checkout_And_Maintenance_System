@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net48</TargetFramework>
+		<TargetFramework>net10.0-windows</TargetFramework>
 		<UseWindowsForms>true</UseWindowsForms>
 		<UseWinFormsOutOfProcDesigner>True</UseWinFormsOutOfProcDesigner>
 		<Nullable>disable</Nullable>
@@ -10,4 +10,24 @@
 		<RootNamespace>EquipTrack</RootNamespace>
 		<AssemblyName>EquipTrack</AssemblyName>
 	</PropertyGroup>
+  <ItemGroup>
+    <Compile Update="BorrowerForm.cs;CheckoutForm.cs;ReservationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="BorrowerForm.Designer.cs">
+      <DependentUpon>BorrowerForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="CheckoutForm.Designer.cs">
+      <DependentUpon>CheckoutForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ReportsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ReportsForm.Designer.cs">
+      <DependentUpon>ReportsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ReservationForm.Designer.cs">
+      <DependentUpon>ReservationForm.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

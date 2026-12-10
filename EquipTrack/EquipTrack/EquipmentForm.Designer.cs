@@ -58,8 +58,11 @@ namespace EquipTrack
             base.Dispose(disposing);
         }
 
+        private System.Windows.Forms.Panel pnlFilters;
+
         private void InitializeComponent()
         {
+            this.pnlFilters = new System.Windows.Forms.Panel();
             this.SuspendLayout();
             this.pnlSidebar = new System.Windows.Forms.Panel();
             this.lblBrand = new System.Windows.Forms.Label();
@@ -109,7 +112,7 @@ namespace EquipTrack
             this.pnlSidebar.Location = new System.Drawing.Point(0, 0);
             this.pnlSidebar.Size = new System.Drawing.Size(210, 780);
             this.pnlSidebar.TabIndex = 0;
-            this.pnlSidebar.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.pnlSidebar.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.Controls.Add(this.pnlSidebar);
             // lblBrand
             this.lblBrand.Name = "lblBrand";
@@ -120,7 +123,7 @@ namespace EquipTrack
             this.lblBrand.AutoSize = false;
             this.lblBrand.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblBrand.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
-            this.lblBrand.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.lblBrand.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.lblBrand.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
             this.pnlSidebar.Controls.Add(this.lblBrand);
             // btnNavDashboard
@@ -131,7 +134,7 @@ namespace EquipTrack
             this.btnNavDashboard.Text = "Dashboard";
             this.btnNavDashboard.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavDashboard.UseVisualStyleBackColor = false;
-            this.btnNavDashboard.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavDashboard.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavDashboard.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavDashboard.FlatAppearance.BorderSize = 0;
             this.btnNavDashboard.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -145,7 +148,7 @@ namespace EquipTrack
             this.btnNavEquipment.Text = "Equipment";
             this.btnNavEquipment.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavEquipment.UseVisualStyleBackColor = false;
-            this.btnNavEquipment.BackColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");
+            this.btnNavEquipment.BackColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
             this.btnNavEquipment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
             this.btnNavEquipment.FlatAppearance.BorderSize = 0;
             this.btnNavEquipment.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -159,7 +162,7 @@ namespace EquipTrack
             this.btnNavBorrowers.Text = "Borrowers";
             this.btnNavBorrowers.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavBorrowers.UseVisualStyleBackColor = false;
-            this.btnNavBorrowers.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavBorrowers.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavBorrowers.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavBorrowers.FlatAppearance.BorderSize = 0;
             this.btnNavBorrowers.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -173,7 +176,7 @@ namespace EquipTrack
             this.btnNavReservations.Text = "Reservations";
             this.btnNavReservations.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavReservations.UseVisualStyleBackColor = false;
-            this.btnNavReservations.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavReservations.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavReservations.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavReservations.FlatAppearance.BorderSize = 0;
             this.btnNavReservations.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -187,7 +190,7 @@ namespace EquipTrack
             this.btnNavCheckout.Text = "Checkout";
             this.btnNavCheckout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavCheckout.UseVisualStyleBackColor = false;
-            this.btnNavCheckout.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavCheckout.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavCheckout.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavCheckout.FlatAppearance.BorderSize = 0;
             this.btnNavCheckout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -201,7 +204,7 @@ namespace EquipTrack
             this.btnNavReturns.Text = "Returns";
             this.btnNavReturns.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavReturns.UseVisualStyleBackColor = false;
-            this.btnNavReturns.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavReturns.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavReturns.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavReturns.FlatAppearance.BorderSize = 0;
             this.btnNavReturns.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -215,7 +218,7 @@ namespace EquipTrack
             this.btnNavMaintenance.Text = "Maintenance";
             this.btnNavMaintenance.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavMaintenance.UseVisualStyleBackColor = false;
-            this.btnNavMaintenance.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavMaintenance.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavMaintenance.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavMaintenance.FlatAppearance.BorderSize = 0;
             this.btnNavMaintenance.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -229,7 +232,7 @@ namespace EquipTrack
             this.btnNavReports.Text = "Reports";
             this.btnNavReports.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNavReports.UseVisualStyleBackColor = false;
-            this.btnNavReports.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.btnNavReports.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.btnNavReports.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.btnNavReports.FlatAppearance.BorderSize = 0;
             this.btnNavReports.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -244,7 +247,7 @@ namespace EquipTrack
             this.lblUser.AutoSize = false;
             this.lblUser.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblUser.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular);
-            this.lblUser.BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D");
+            this.lblUser.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.lblUser.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.pnlSidebar.Controls.Add(this.lblUser);
             // lblTitle
@@ -256,7 +259,7 @@ namespace EquipTrack
             this.lblTitle.AutoSize = false;
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.lblTitle.ForeColor = System.Drawing.ColorTranslator.FromHtml("#202536");
             this.Controls.Add(this.lblTitle);
             // btnAddEquipment
             this.btnAddEquipment.Name = "btnAddEquipment";
@@ -266,7 +269,7 @@ namespace EquipTrack
             this.btnAddEquipment.Text = "Add equipment";
             this.btnAddEquipment.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddEquipment.UseVisualStyleBackColor = false;
-            this.btnAddEquipment.BackColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnAddEquipment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnAddEquipment.FlatAppearance.BorderSize = 0;
+            this.btnAddEquipment.BackColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");this.btnAddEquipment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnAddEquipment.FlatAppearance.BorderSize = 0;
             this.btnAddEquipment.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.Controls.Add(this.btnAddEquipment);
             // btnStockAdjust
@@ -277,98 +280,106 @@ namespace EquipTrack
             this.btnStockAdjust.Text = "Stock adjustment";
             this.btnStockAdjust.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnStockAdjust.UseVisualStyleBackColor = false;
-            this.btnStockAdjust.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnStockAdjust.ForeColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnStockAdjust.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");
+            this.btnStockAdjust.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnStockAdjust.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");this.btnStockAdjust.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
             this.btnStockAdjust.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.Controls.Add(this.btnStockAdjust);
             // lblSearch
             this.lblSearch.Name = "lblSearch";
-            this.lblSearch.Location = new System.Drawing.Point(236, 70);
-            this.lblSearch.Size = new System.Drawing.Size(300, 16);
+            this.lblSearch.Location = new System.Drawing.Point(16, 12);
+            this.lblSearch.Size = new System.Drawing.Size(354, 16);
             this.lblSearch.TabIndex = 14;
             this.lblSearch.Text = "SEARCH";
             this.lblSearch.AutoSize = false;
             this.lblSearch.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblSearch.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblSearch.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblSearch);
+            this.pnlFilters.Name = "pnlFilters";
+            this.pnlFilters.BackColor = System.Drawing.Color.White;
+            this.pnlFilters.Location = new System.Drawing.Point(236, 76);
+            this.pnlFilters.Size = new System.Drawing.Size(1018, 66);
+            this.Controls.Add(this.pnlFilters);
+            this.pnlFilters.Controls.Add(this.lblSearch);
             // txtSearch
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Location = new System.Drawing.Point(236, 88);
-            this.txtSearch.Size = new System.Drawing.Size(300, 27);
+            this.txtSearch.Location = new System.Drawing.Point(16, 32);
+            this.txtSearch.Size = new System.Drawing.Size(354, 27);
             this.txtSearch.TabIndex = 15;
             this.txtSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.Controls.Add(this.txtSearch);
+            this.pnlFilters.Controls.Add(this.txtSearch);
             // lblCategory
             this.lblCategory.Name = "lblCategory";
-            this.lblCategory.Location = new System.Drawing.Point(552, 70);
-            this.lblCategory.Size = new System.Drawing.Size(220, 16);
+            this.lblCategory.Location = new System.Drawing.Point(390, 12);
+            this.lblCategory.Size = new System.Drawing.Size(184, 16);
             this.lblCategory.TabIndex = 16;
             this.lblCategory.Text = "CATEGORY";
             this.lblCategory.AutoSize = false;
             this.lblCategory.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblCategory.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblCategory.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblCategory);
+            this.pnlFilters.Controls.Add(this.lblCategory);
             // cmbCategory
             this.cmbCategory.Name = "cmbCategory";
-            this.cmbCategory.Location = new System.Drawing.Point(552, 88);
-            this.cmbCategory.Size = new System.Drawing.Size(220, 27);
+            this.cmbCategory.Location = new System.Drawing.Point(390, 32);
+            this.cmbCategory.Size = new System.Drawing.Size(184, 27);
             this.cmbCategory.TabIndex = 17;
             this.cmbCategory.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbCategory.Items.AddRange(new object[] { "All categories", "Laptops", "Projectors", "Cameras", "Audio", "Accessories" });
             this.cmbCategory.SelectedIndex = 0;
-            this.Controls.Add(this.cmbCategory);
+            this.pnlFilters.Controls.Add(this.cmbCategory);
             // lblLocation
             this.lblLocation.Name = "lblLocation";
-            this.lblLocation.Location = new System.Drawing.Point(788, 70);
-            this.lblLocation.Size = new System.Drawing.Size(220, 16);
+            this.lblLocation.Location = new System.Drawing.Point(594, 12);
+            this.lblLocation.Size = new System.Drawing.Size(184, 16);
             this.lblLocation.TabIndex = 18;
             this.lblLocation.Text = "LOCATION";
             this.lblLocation.AutoSize = false;
             this.lblLocation.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblLocation.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblLocation.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblLocation);
+            this.pnlFilters.Controls.Add(this.lblLocation);
             // cmbLocation
             this.cmbLocation.Name = "cmbLocation";
-            this.cmbLocation.Location = new System.Drawing.Point(788, 88);
-            this.cmbLocation.Size = new System.Drawing.Size(220, 27);
+            this.cmbLocation.Location = new System.Drawing.Point(594, 32);
+            this.cmbLocation.Size = new System.Drawing.Size(184, 27);
             this.cmbLocation.TabIndex = 19;
             this.cmbLocation.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbLocation.Items.AddRange(new object[] { "All locations", "Room 201 Cabinet", "AV Storage", "Media Room" });
             this.cmbLocation.SelectedIndex = 0;
-            this.Controls.Add(this.cmbLocation);
+            this.pnlFilters.Controls.Add(this.cmbLocation);
             // lblStatus
             this.lblStatus.Name = "lblStatus";
-            this.lblStatus.Location = new System.Drawing.Point(1024, 70);
-            this.lblStatus.Size = new System.Drawing.Size(220, 16);
+            this.lblStatus.Location = new System.Drawing.Point(798, 12);
+            this.lblStatus.Size = new System.Drawing.Size(204, 16);
             this.lblStatus.TabIndex = 20;
             this.lblStatus.Text = "STATUS";
             this.lblStatus.AutoSize = false;
             this.lblStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblStatus.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
-            this.Controls.Add(this.lblStatus);
+            this.pnlFilters.Controls.Add(this.lblStatus);
             // cmbStatus
             this.cmbStatus.Name = "cmbStatus";
-            this.cmbStatus.Location = new System.Drawing.Point(1024, 88);
-            this.cmbStatus.Size = new System.Drawing.Size(220, 27);
+            this.cmbStatus.Location = new System.Drawing.Point(798, 32);
+            this.cmbStatus.Size = new System.Drawing.Size(204, 27);
             this.cmbStatus.TabIndex = 21;
             this.cmbStatus.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbStatus.Items.AddRange(new object[] { "All statuses", "Available", "Reserved", "Checked Out", "Under Maintenance", "Lost", "Retired" });
             this.cmbStatus.SelectedIndex = 0;
-            this.Controls.Add(this.cmbStatus);
+            this.pnlFilters.Controls.Add(this.cmbStatus);
             // dgvEquipment
             this.dgvEquipment.Name = "dgvEquipment";
-            this.dgvEquipment.Location = new System.Drawing.Point(236, 130);
-            this.dgvEquipment.Size = new System.Drawing.Size(690, 610);
+            this.dgvEquipment.Location = new System.Drawing.Point(236, 158);
+            this.dgvEquipment.Size = new System.Drawing.Size(690, 582);
             this.dgvEquipment.TabIndex = 22;
             this.dgvEquipment.AllowUserToAddRows = false;this.dgvEquipment.ReadOnly = true;this.dgvEquipment.RowHeadersVisible = false;
             this.dgvEquipment.BackgroundColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.dgvEquipment.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.dgvEquipment.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvEquipment.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvEquipment.GridColor = System.Drawing.ColorTranslator.FromHtml("#DDE1EB");
+            this.dgvEquipment.DefaultCellStyle.SelectionBackColor = System.Drawing.ColorTranslator.FromHtml("#EFEBFA");
+            this.dgvEquipment.DefaultCellStyle.SelectionForeColor = System.Drawing.ColorTranslator.FromHtml("#202536");
             this.dgvEquipment.EnableHeadersVisualStyles = false;this.dgvEquipment.RowTemplate.Height = 30;
-            this.dgvEquipment.ColumnHeadersHeight = 34;this.dgvEquipment.ColumnHeadersDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle { BackColor = System.Drawing.ColorTranslator.FromHtml("#E5EAF0"), ForeColor = System.Drawing.ColorTranslator.FromHtml("#334155"), Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold) };
+            this.dgvEquipment.ColumnHeadersHeight = 34;this.dgvEquipment.ColumnHeadersDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle { BackColor = System.Drawing.ColorTranslator.FromHtml("#EFEBFA"), ForeColor = System.Drawing.ColorTranslator.FromHtml("#202536"), Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold) };
             this.dgvEquipmentCol0 = new System.Windows.Forms.DataGridViewTextBoxColumn();this.dgvEquipmentCol0.HeaderText = "Asset tag";this.dgvEquipmentCol0.Name = "dgvEquipmentCol0";
             this.dgvEquipmentCol1 = new System.Windows.Forms.DataGridViewTextBoxColumn();this.dgvEquipmentCol1.HeaderText = "Name";this.dgvEquipmentCol1.Name = "dgvEquipmentCol1";
             this.dgvEquipmentCol2 = new System.Windows.Forms.DataGridViewTextBoxColumn();this.dgvEquipmentCol2.HeaderText = "Category";this.dgvEquipmentCol2.Name = "dgvEquipmentCol2";
@@ -378,8 +389,8 @@ namespace EquipTrack
             this.Controls.Add(this.dgvEquipment);
             // pnlDetail
             this.pnlDetail.Name = "pnlDetail";
-            this.pnlDetail.Location = new System.Drawing.Point(942, 130);
-            this.pnlDetail.Size = new System.Drawing.Size(312, 610);
+            this.pnlDetail.Location = new System.Drawing.Point(942, 158);
+            this.pnlDetail.Size = new System.Drawing.Size(312, 582);
             this.pnlDetail.TabIndex = 23;
             this.pnlDetail.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
             this.pnlDetail.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
@@ -404,7 +415,7 @@ namespace EquipTrack
             this.lblItemName.AutoSize = false;
             this.lblItemName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblItemName.Font = new System.Drawing.Font("Segoe UI", 13F, System.Drawing.FontStyle.Bold);
-            this.lblItemName.ForeColor = System.Drawing.ColorTranslator.FromHtml("#1B2433");
+            this.lblItemName.ForeColor = System.Drawing.ColorTranslator.FromHtml("#202536");
             this.pnlDetail.Controls.Add(this.lblItemName);
             // lblDAssettag
             this.lblDAssettag.Name = "lblDAssettag";
@@ -426,7 +437,7 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.txtDAssettag);
             // lblDSerialnumber
             this.lblDSerialnumber.Name = "lblDSerialnumber";
-            this.lblDSerialnumber.Location = new System.Drawing.Point(14, 138);
+            this.lblDSerialnumber.Location = new System.Drawing.Point(14, 130);
             this.lblDSerialnumber.Size = new System.Drawing.Size(282, 16);
             this.lblDSerialnumber.TabIndex = 28;
             this.lblDSerialnumber.Text = "SERIAL NUMBER";
@@ -437,14 +448,14 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.lblDSerialnumber);
             // txtDSerialnumber
             this.txtDSerialnumber.Name = "txtDSerialnumber";
-            this.txtDSerialnumber.Location = new System.Drawing.Point(14, 156);
+            this.txtDSerialnumber.Location = new System.Drawing.Point(14, 148);
             this.txtDSerialnumber.Size = new System.Drawing.Size(282, 27);
             this.txtDSerialnumber.TabIndex = 29;
             this.txtDSerialnumber.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlDetail.Controls.Add(this.txtDSerialnumber);
             // lblDBrandandmodel
             this.lblDBrandandmodel.Name = "lblDBrandandmodel";
-            this.lblDBrandandmodel.Location = new System.Drawing.Point(14, 200);
+            this.lblDBrandandmodel.Location = new System.Drawing.Point(14, 184);
             this.lblDBrandandmodel.Size = new System.Drawing.Size(282, 16);
             this.lblDBrandandmodel.TabIndex = 30;
             this.lblDBrandandmodel.Text = "BRAND AND MODEL";
@@ -455,14 +466,14 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.lblDBrandandmodel);
             // txtDBrandandmodel
             this.txtDBrandandmodel.Name = "txtDBrandandmodel";
-            this.txtDBrandandmodel.Location = new System.Drawing.Point(14, 218);
+            this.txtDBrandandmodel.Location = new System.Drawing.Point(14, 202);
             this.txtDBrandandmodel.Size = new System.Drawing.Size(282, 27);
             this.txtDBrandandmodel.TabIndex = 31;
             this.txtDBrandandmodel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlDetail.Controls.Add(this.txtDBrandandmodel);
             // lblDPurchasedate
             this.lblDPurchasedate.Name = "lblDPurchasedate";
-            this.lblDPurchasedate.Location = new System.Drawing.Point(14, 262);
+            this.lblDPurchasedate.Location = new System.Drawing.Point(14, 238);
             this.lblDPurchasedate.Size = new System.Drawing.Size(282, 16);
             this.lblDPurchasedate.TabIndex = 32;
             this.lblDPurchasedate.Text = "PURCHASE DATE";
@@ -473,14 +484,14 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.lblDPurchasedate);
             // txtDPurchasedate
             this.txtDPurchasedate.Name = "txtDPurchasedate";
-            this.txtDPurchasedate.Location = new System.Drawing.Point(14, 280);
+            this.txtDPurchasedate.Location = new System.Drawing.Point(14, 256);
             this.txtDPurchasedate.Size = new System.Drawing.Size(282, 27);
             this.txtDPurchasedate.TabIndex = 33;
             this.txtDPurchasedate.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlDetail.Controls.Add(this.txtDPurchasedate);
             // lblDWarrantyexpiry
             this.lblDWarrantyexpiry.Name = "lblDWarrantyexpiry";
-            this.lblDWarrantyexpiry.Location = new System.Drawing.Point(14, 324);
+            this.lblDWarrantyexpiry.Location = new System.Drawing.Point(14, 292);
             this.lblDWarrantyexpiry.Size = new System.Drawing.Size(282, 16);
             this.lblDWarrantyexpiry.TabIndex = 34;
             this.lblDWarrantyexpiry.Text = "WARRANTY EXPIRY";
@@ -491,14 +502,14 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.lblDWarrantyexpiry);
             // txtDWarrantyexpiry
             this.txtDWarrantyexpiry.Name = "txtDWarrantyexpiry";
-            this.txtDWarrantyexpiry.Location = new System.Drawing.Point(14, 342);
+            this.txtDWarrantyexpiry.Location = new System.Drawing.Point(14, 310);
             this.txtDWarrantyexpiry.Size = new System.Drawing.Size(282, 27);
             this.txtDWarrantyexpiry.TabIndex = 35;
             this.txtDWarrantyexpiry.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlDetail.Controls.Add(this.txtDWarrantyexpiry);
             // lblDStoragelocation
             this.lblDStoragelocation.Name = "lblDStoragelocation";
-            this.lblDStoragelocation.Location = new System.Drawing.Point(14, 386);
+            this.lblDStoragelocation.Location = new System.Drawing.Point(14, 346);
             this.lblDStoragelocation.Size = new System.Drawing.Size(282, 16);
             this.lblDStoragelocation.TabIndex = 36;
             this.lblDStoragelocation.Text = "STORAGE LOCATION";
@@ -509,14 +520,14 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.lblDStoragelocation);
             // txtDStoragelocation
             this.txtDStoragelocation.Name = "txtDStoragelocation";
-            this.txtDStoragelocation.Location = new System.Drawing.Point(14, 404);
+            this.txtDStoragelocation.Location = new System.Drawing.Point(14, 364);
             this.txtDStoragelocation.Size = new System.Drawing.Size(282, 27);
             this.txtDStoragelocation.TabIndex = 37;
             this.txtDStoragelocation.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlDetail.Controls.Add(this.txtDStoragelocation);
             // lblDCondition
             this.lblDCondition.Name = "lblDCondition";
-            this.lblDCondition.Location = new System.Drawing.Point(14, 448);
+            this.lblDCondition.Location = new System.Drawing.Point(14, 400);
             this.lblDCondition.Size = new System.Drawing.Size(282, 16);
             this.lblDCondition.TabIndex = 38;
             this.lblDCondition.Text = "CONDITION";
@@ -527,47 +538,47 @@ namespace EquipTrack
             this.pnlDetail.Controls.Add(this.lblDCondition);
             // txtDCondition
             this.txtDCondition.Name = "txtDCondition";
-            this.txtDCondition.Location = new System.Drawing.Point(14, 466);
+            this.txtDCondition.Location = new System.Drawing.Point(14, 418);
             this.txtDCondition.Size = new System.Drawing.Size(282, 27);
             this.txtDCondition.TabIndex = 39;
             this.txtDCondition.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlDetail.Controls.Add(this.txtDCondition);
             // btnEditItem
             this.btnEditItem.Name = "btnEditItem";
-            this.btnEditItem.Location = new System.Drawing.Point(14, 520);
+            this.btnEditItem.Location = new System.Drawing.Point(14, 478);
             this.btnEditItem.Size = new System.Drawing.Size(134, 34);
             this.btnEditItem.TabIndex = 40;
             this.btnEditItem.Text = "Edit";
             this.btnEditItem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnEditItem.UseVisualStyleBackColor = false;
-            this.btnEditItem.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnEditItem.ForeColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnEditItem.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");
+            this.btnEditItem.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnEditItem.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");this.btnEditItem.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
             this.btnEditItem.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.pnlDetail.Controls.Add(this.btnEditItem);
             // btnItemHistory
             this.btnItemHistory.Name = "btnItemHistory";
-            this.btnItemHistory.Location = new System.Drawing.Point(162, 520);
+            this.btnItemHistory.Location = new System.Drawing.Point(162, 478);
             this.btnItemHistory.Size = new System.Drawing.Size(134, 34);
             this.btnItemHistory.TabIndex = 41;
             this.btnItemHistory.Text = "History";
             this.btnItemHistory.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnItemHistory.UseVisualStyleBackColor = false;
-            this.btnItemHistory.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnItemHistory.ForeColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnItemHistory.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");
+            this.btnItemHistory.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnItemHistory.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");this.btnItemHistory.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
             this.btnItemHistory.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.pnlDetail.Controls.Add(this.btnItemHistory);
             // btnRetire
             this.btnRetire.Name = "btnRetire";
-            this.btnRetire.Location = new System.Drawing.Point(14, 562);
+            this.btnRetire.Location = new System.Drawing.Point(14, 522);
             this.btnRetire.Size = new System.Drawing.Size(282, 34);
             this.btnRetire.TabIndex = 42;
             this.btnRetire.Text = "Retire item";
             this.btnRetire.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRetire.UseVisualStyleBackColor = false;
-            this.btnRetire.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnRetire.ForeColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");this.btnRetire.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#0F766E");
+            this.btnRetire.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnRetire.ForeColor = System.Drawing.ColorTranslator.FromHtml("#202536");this.btnRetire.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#DDE1EB");
             this.btnRetire.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.pnlDetail.Controls.Add(this.btnRetire);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1280, 780);
-            this.BackColor = System.Drawing.ColorTranslator.FromHtml("#F2F5F8");this.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.BackColor = System.Drawing.ColorTranslator.FromHtml("#F5F6FA");this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;this.MaximizeBox = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Name = "EquipmentForm";this.Text = "EquipTrack - Equipment Catalog";

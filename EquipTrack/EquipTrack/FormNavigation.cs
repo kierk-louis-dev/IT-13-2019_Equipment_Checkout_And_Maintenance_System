@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -10,6 +11,7 @@ namespace EquipTrack
     {
         public static bool IsLoggingOut { get; private set; }
         public static string CurrentRole => currentRole;
+        public static int? CurrentBorrowerId { get; private set; }
         private static string currentUsername;
         private static string currentRole;
 
@@ -21,13 +23,23 @@ namespace EquipTrack
             ["Reservations"] = typeof(ReservationForm),
             ["Checkout"] = typeof(CheckoutForm),
             ["Returns"] = typeof(ReturnForm),
-            ["Maintenance"] = typeof(MaintenanceForm)
+            ["Maintenance"] = typeof(MaintenanceForm),
+            ["Reports"] = typeof(ReportsForm)
         };
 
         public static void SetCurrentUser(string username, string role)
         {
+            bool sameUser = string.Equals(currentUsername, username, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(currentRole, role, StringComparison.OrdinalIgnoreCase);
             currentUsername = username;
             currentRole = role;
+            if (!sameUser)
+                CurrentBorrowerId = null;
+        }
+
+        public static void SetCurrentBorrower(int? borrowerId)
+        {
+            CurrentBorrowerId = borrowerId;
         }
 
         public static bool IsDesignTime(Component component)
@@ -60,6 +72,19 @@ namespace EquipTrack
 
             foreach (Button button in FindButtons(form))
             {
+                if (button.FlatStyle == FlatStyle.Flat)
+                {
+                    bool primary = button.BackColor.ToArgb() == ColorTranslator.FromHtml("#5B43B5").ToArgb();
+                    button.FlatAppearance.MouseOverBackColor = primary
+                        ? ColorTranslator.FromHtml("#493596")
+                        : ColorTranslator.FromHtml("#E9E5F7");
+                    button.FlatAppearance.MouseDownBackColor = primary
+                        ? ColorTranslator.FromHtml("#392977")
+                        : ColorTranslator.FromHtml("#D8D1F0");
+                }
+                if (string.IsNullOrWhiteSpace(button.AccessibleName))
+                    button.AccessibleName = button.Text;
+
                 if (button.Name == "btnLogout")
                 {
                     button.Click += (sender, args) => Logout();
@@ -72,14 +97,68 @@ namespace EquipTrack
                     continue;
 
                 string pageName = GetPageName(button);
-                // Keep unfinished modules out of every role's menu until they
-                // have a real form to open.
-                bool canOpenPage = HasAccess(pageName) && Pages.ContainsKey(pageName);
+                // Show only pages that exist and that the current role may open.
+                string mappedPage = pageName == "New reservation" ? "Reservations" : pageName;
+                bool canOpenPage = HasAccess(pageName) && Pages.ContainsKey(mappedPage);
                 button.Visible = canOpenPage;
                 button.Enabled = canOpenPage;
                 button.Cursor = Cursors.Hand;
                 if (canOpenPage)
+                {
+                    Color normalColor = button.BackColor;
+                    button.MouseEnter += (sender, args) => button.BackColor = ColorTranslator.FromHtml("#394056");
+                    button.MouseLeave += (sender, args) => button.BackColor = normalColor;
+                }
+                if (canOpenPage)
                     button.Click += (sender, args) => Navigate(form, pageName);
+            }
+
+            EnableResponsiveLayout(form);
+        }
+
+        internal static void EnableResponsiveLayout(Form form)
+        {
+            form.FormBorderStyle = FormBorderStyle.Sizable;
+            form.MaximizeBox = true;
+            form.MinimumSize = new Size(960, 620);
+
+            var originalBounds = new Dictionary<Control, Rectangle>();
+            var originalParentSizes = new Dictionary<Control, Size>();
+            CaptureLayout(form, originalBounds, originalParentSizes);
+            form.Resize += (sender, args) =>
+            {
+                if (form.WindowState != FormWindowState.Minimized)
+                    ScaleChildren(form, originalBounds, originalParentSizes);
+            };
+        }
+
+        private static void CaptureLayout(Control parent, IDictionary<Control, Rectangle> bounds, IDictionary<Control, Size> parentSizes)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                bounds[child] = child.Bounds;
+                parentSizes[child] = parent.ClientSize;
+                CaptureLayout(child, bounds, parentSizes);
+            }
+        }
+
+        private static void ScaleChildren(Control parent, IDictionary<Control, Rectangle> originalBounds, IDictionary<Control, Size> originalParentSizes)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                Rectangle original = originalBounds[child];
+                Size originalParent = originalParentSizes[child];
+                if (originalParent.Width <= 0 || originalParent.Height <= 0)
+                    continue;
+
+                float scaleX = (float)parent.ClientSize.Width / originalParent.Width;
+                float scaleY = (float)parent.ClientSize.Height / originalParent.Height;
+                child.SetBounds(
+                    (int)Math.Round(original.X * scaleX),
+                    (int)Math.Round(original.Y * scaleY),
+                    Math.Max(1, (int)Math.Round(original.Width * scaleX)),
+                    Math.Max(1, (int)Math.Round(original.Height * scaleY)));
+                ScaleChildren(child, originalBounds, originalParentSizes);
             }
         }
 
@@ -94,7 +173,7 @@ namespace EquipTrack
                 return pageName == "Dashboard" || pageName == "Equipment" ||
                     pageName == "Borrowers" || pageName == "Reservations" ||
                     pageName == "Checkout" || pageName == "Returns" ||
-                    pageName == "Maintenance" || pageName == "New reservation";
+                    pageName == "Maintenance" || pageName == "Reports" || pageName == "New reservation";
             }
 
             if (string.Equals(currentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
@@ -173,7 +252,7 @@ namespace EquipTrack
                 Location = new System.Drawing.Point(12, 680),
                 Size = new System.Drawing.Size(186, 36),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = System.Drawing.ColorTranslator.FromHtml("#14213D"),
+                BackColor = System.Drawing.ColorTranslator.FromHtml("#202334"),
                 ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1"),
                 TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
                 Padding = new Padding(10, 0, 0, 0),

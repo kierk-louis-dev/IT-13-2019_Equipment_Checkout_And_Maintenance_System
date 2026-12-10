@@ -7,67 +7,32 @@ using EquipTrack.Services;
 
 namespace EquipTrack
 {
-    public sealed class ReservationForm : Form
+    public sealed partial class ReservationForm : Form
     {
         private readonly ReservationManager manager = new ReservationManager();
-        private readonly ComboBox cmbBorrower = new ComboBox();
-        private readonly ComboBox cmbEquipment = new ComboBox();
-        private readonly DateTimePicker dtpPickup = new DateTimePicker();
-        private readonly DateTimePicker dtpReturn = new DateTimePicker();
-        private readonly TextBox txtNotes = new TextBox();
-        private readonly DataGridView grid = new DataGridView();
+        private Button btnApprove;
+        private Button btnDecline;
+        private Button btnCancelReservation;
 
         public ReservationForm()
         {
-            Text = "Reservations - EquipTrack";
-            StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(1000, 650);
-            MinimumSize = new Size(900, 600);
-            BackColor = Color.White;
-            Font = new Font("Segoe UI", 9F);
-            BuildControls();
+            InitializeComponent();
+            if (FormNavigation.IsDesignTime(this))
+                return;
+
+            AddReservationActions();
+            btnSubmit.Click += SubmitReservation;
             LoadOptions();
             LoadReservations();
             FormNavigation.Wire(this);
         }
 
-        private void BuildControls()
-        {
-            Label title = new Label { Text = "Reservation Requests", ForeColor = Color.FromArgb(27, 36, 51), Font = new Font("Segoe UI", 18F, FontStyle.Bold), Location = new Point(24, 20), AutoSize = true };
-            Controls.Add(title);
-            Controls.Add(new Label { Text = "Borrower", Location = new Point(24, 75), AutoSize = true });
-            cmbBorrower.Location = new Point(24, 95); cmbBorrower.Width = 210; cmbBorrower.DropDownStyle = ComboBoxStyle.DropDownList; Controls.Add(cmbBorrower);
-            Controls.Add(new Label { Text = "Available equipment", Location = new Point(255, 75), AutoSize = true });
-            cmbEquipment.Location = new Point(255, 95); cmbEquipment.Width = 240; cmbEquipment.DropDownStyle = ComboBoxStyle.DropDownList; Controls.Add(cmbEquipment);
-            Controls.Add(new Label { Text = "Pickup date", Location = new Point(515, 75), AutoSize = true });
-            dtpPickup.Location = new Point(515, 95); dtpPickup.Width = 130; dtpPickup.Format = DateTimePickerFormat.Custom; dtpPickup.CustomFormat = "MMM d, yyyy"; Controls.Add(dtpPickup);
-            Controls.Add(new Label { Text = "Return date", Location = new Point(675, 75), AutoSize = true });
-            dtpReturn.Location = new Point(675, 95); dtpReturn.Width = 130; dtpReturn.Format = DateTimePickerFormat.Custom; dtpReturn.CustomFormat = "MMM d, yyyy"; Controls.Add(dtpReturn);
-            Controls.Add(new Label { Text = "Notes", Location = new Point(24, 140), AutoSize = true });
-            txtNotes.Location = new Point(24, 160); txtNotes.Width = 470; Controls.Add(txtNotes);
-            Button btnSubmit = new Button { Text = "Submit request", Location = new Point(515, 158), Width = 130 };
-            btnSubmit.Click += SubmitReservation; Controls.Add(btnSubmit);
-            grid.Location = new Point(24, 220); grid.Size = new Size(920, 330); grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            grid.ReadOnly = true; grid.AllowUserToAddRows = false; grid.AutoGenerateColumns = true;
-            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            grid.BackgroundColor = Color.White;
-            grid.BorderStyle = BorderStyle.FixedSingle;
-            grid.GridColor = Color.FromArgb(226, 232, 240);
-            grid.RowHeadersVisible = false;
-            grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            grid.EnableHeadersVisualStyles = false;
-            grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(20, 33, 61);
-            grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-            grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);
-            grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(27, 36, 51);
-            Controls.Add(grid);
-        }
-
         private void LoadOptions()
         {
-            cmbBorrower.DataSource = InMemoryStore.Borrowers.ToList();
+            var borrowers = InMemoryStore.Borrowers.AsEnumerable();
+            if (string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
+                borrowers = borrowers.Where(item => FormNavigation.CurrentBorrowerId.HasValue && item.UserId == FormNavigation.CurrentBorrowerId.Value);
+            cmbBorrower.DataSource = borrowers.ToList();
             cmbBorrower.DisplayMember = "FullName";
             cmbBorrower.ValueMember = "UserId";
             cmbEquipment.DataSource = InMemoryStore.Equipment.Where(item => item.CanBeReserved()).ToList();
@@ -80,7 +45,10 @@ namespace EquipTrack
         private void LoadReservations()
         {
             grid.DataSource = null;
-            grid.DataSource = manager.GetAll().Select(item => new
+            var reservations = manager.GetAll().AsEnumerable();
+            if (string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
+                reservations = reservations.Where(item => FormNavigation.CurrentBorrowerId.HasValue && item.BorrowerId == FormNavigation.CurrentBorrowerId.Value);
+            grid.DataSource = reservations.Select(item => new
             {
                 item.ReservationId,
                 Borrower = InMemoryStore.Borrowers.FirstOrDefault(borrower => borrower.UserId == item.BorrowerId)?.FullName,
@@ -118,6 +86,64 @@ namespace EquipTrack
 
             MessageBox.Show("Reservation request submitted.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
             LoadReservations();
+        }
+
+        private void AddReservationActions()
+        {
+            bool borrower = string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase);
+            btnApprove = CreateActionButton("btnApproveReservation", "Approve", 20, ColorTranslator.FromHtml("#065F46"));
+            btnDecline = CreateActionButton("btnDeclineReservation", "Decline", 140, ColorTranslator.FromHtml("#991B1B"));
+            btnCancelReservation = CreateActionButton("btnCancelReservation", "Cancel selected", 260, ColorTranslator.FromHtml("#475569"));
+            btnApprove.Visible = !borrower;
+            btnDecline.Visible = !borrower;
+            btnCancelReservation.Visible = true;
+            pnlRequest.Controls.AddRange(new Control[] { btnApprove, btnDecline, btnCancelReservation });
+            btnApprove.Click += (sender, args) => ChangeSelectedStatus(ReservationStatus.Approved);
+            btnDecline.Click += (sender, args) => ChangeSelectedStatus(ReservationStatus.Declined);
+            btnCancelReservation.Click += (sender, args) => ChangeSelectedStatus(ReservationStatus.Cancelled);
+        }
+
+        private static Button CreateActionButton(string name, string text, int x, System.Drawing.Color backColor)
+        {
+            var button = new Button
+            {
+                Name = name,
+                Text = text,
+                Location = new System.Drawing.Point(x, 148),
+                Size = new System.Drawing.Size(110, 30),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = backColor,
+                ForeColor = Color.White,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand,
+                Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold)
+            };
+            button.FlatAppearance.BorderSize = 0;
+            return button;
+        }
+
+        private void ChangeSelectedStatus(ReservationStatus newStatus)
+        {
+            if (grid.SelectedRows.Count == 0)
+            {
+                MessageBox.Show("Select a reservation row first.", "No reservation selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!int.TryParse(Convert.ToString(grid.SelectedRows[0].Cells["ReservationId"].Value), out int reservationId))
+            {
+                MessageBox.Show("The selected reservation could not be identified.", "Reservation not selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string error;
+            if (!manager.UpdateStatus(reservationId, newStatus, out error))
+            {
+                MessageBox.Show(error, "Reservation not updated", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            LoadReservations();
+            MessageBox.Show("Reservation status updated to " + newStatus + ".", "Reservation updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }
