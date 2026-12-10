@@ -22,18 +22,11 @@ namespace EquipTrack
             btnAddItem.Click += AddEquipment;
             btnConfirm.Click += ConfirmCheckout;
             btnCancel.Click += ClearInputs;
-            btnBack.Click += GoBack;
             FormNavigation.Wire(this);
         }
 
         private Borrower selectedBorrower;
         private Equipment selectedEquipment;
-
-        private void GoBack(object sender, EventArgs e)
-        {
-            // Closing returns to the page that opened this one (see FormNavigation.Navigate).
-            Close();
-        }
 
         private void ClearInputs(object sender, EventArgs e)
         {

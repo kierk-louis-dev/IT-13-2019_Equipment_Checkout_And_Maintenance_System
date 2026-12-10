@@ -23,7 +23,8 @@ namespace EquipTrack
             ["Reservations"] = typeof(ReservationForm),
             ["Checkout"] = typeof(CheckoutForm),
             ["Returns"] = typeof(ReturnForm),
-            ["Maintenance"] = typeof(MaintenanceForm)
+            ["Maintenance"] = typeof(MaintenanceForm),
+            ["Reports"] = typeof(ReportsForm)
         };
 
         public static void SetCurrentUser(string username, string role)
@@ -172,7 +173,7 @@ namespace EquipTrack
                 return pageName == "Dashboard" || pageName == "Equipment" ||
                     pageName == "Borrowers" || pageName == "Reservations" ||
                     pageName == "Checkout" || pageName == "Returns" ||
-                    pageName == "Maintenance" || pageName == "New reservation";
+                    pageName == "Maintenance" || pageName == "Reports" || pageName == "New reservation";
             }
 
             if (string.Equals(currentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
