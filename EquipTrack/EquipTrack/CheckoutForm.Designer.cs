@@ -22,6 +22,7 @@ namespace EquipTrack
         private ComboBox cmbCondition;
         private Button btnConfirm;
         private Button btnCancel;
+        private Button btnBack;
 
         private Panel pnlBorrower;
 
@@ -50,6 +51,7 @@ namespace EquipTrack
             this.cmbCondition = new ComboBox();
             this.btnConfirm = new Button();
             this.btnCancel = new Button();
+            this.btnBack = new Button();
             this.SuspendLayout();
 
             this.BackColor = Color.FromArgb(245, 246, 250);
@@ -173,12 +175,25 @@ namespace EquipTrack
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.TabIndex = 15;
 
+            this.btnBack.Location = new Point(712, 28);
+            this.btnBack.Size = new Size(80, 30);
+            this.btnBack.Text = "Back";
+            this.btnBack.BackColor = Color.White;
+            this.btnBack.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnBack.FlatStyle = FlatStyle.Flat;
+            this.btnBack.UseVisualStyleBackColor = false;
+            this.btnBack.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.btnBack.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnBack.Name = "btnBack";
+            this.btnBack.TabIndex = 16;
+
             this.ClientSize = new Size(824, 406);
             this.MinimumSize = new Size(840, 445);
             this.Text = "Checkout - EquipTrack";
             this.Name = "CheckoutForm";
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Controls.Add(this.lblTitle);
+            this.Controls.Add(this.btnBack);
             this.pnlBorrower.Name = "pnlBorrower";
             this.pnlBorrower.BackColor = Color.White;
             this.pnlBorrower.Location = new Point(32, 80);

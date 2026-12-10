@@ -20,6 +20,7 @@ namespace EquipTrack
         private CheckBox chkEligible;
         private Button btnSave;
         private Button btnClear;
+        private Button btnBack;
         private Label lblMessage;
         private DataGridView grid;
 
@@ -42,6 +43,7 @@ namespace EquipTrack
             this.chkEligible = new CheckBox();
             this.btnSave = new Button();
             this.btnClear = new Button();
+            this.btnBack = new Button();
             this.lblMessage = new Label();
             this.grid = new DataGridView();
             ((ISupportInitialize)this.numLimit).BeginInit();
@@ -167,12 +169,25 @@ namespace EquipTrack
             this.grid.Name = "grid";
             this.grid.TabIndex = 15;
 
+            this.btnBack.Location = new Point(896, 28);
+            this.btnBack.Size = new Size(80, 30);
+            this.btnBack.Text = "Back";
+            this.btnBack.BackColor = Color.White;
+            this.btnBack.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnBack.FlatStyle = FlatStyle.Flat;
+            this.btnBack.UseVisualStyleBackColor = false;
+            this.btnBack.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.btnBack.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnBack.Name = "btnBack";
+            this.btnBack.TabIndex = 16;
+
             this.ClientSize = new Size(1008, 696);
             this.MinimumSize = new Size(1024, 735);
             this.Text = "Borrowers - EquipTrack";
             this.Name = "BorrowerForm";
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Controls.Add(this.lblTitle);
+            this.Controls.Add(this.btnBack);
             this.pnlBorrowerDetails.Name = "pnlBorrowerDetails";
             this.pnlBorrowerDetails.BackColor = Color.White;
             this.pnlBorrowerDetails.Location = new Point(32, 72);
