@@ -18,6 +18,7 @@ namespace EquipTrack
         private Label lblNotes;
         private TextBox txtNotes;
         private Button btnSubmit;
+        private Button btnBack;
         private DataGridView grid;
 
         private Panel pnlRequest;
@@ -37,6 +38,7 @@ namespace EquipTrack
             this.lblNotes = new Label();
             this.txtNotes = new TextBox();
             this.btnSubmit = new Button();
+            this.btnBack = new Button();
             this.grid = new DataGridView();
             var headerStyle = new DataGridViewCellStyle();
             var cellStyle = new DataGridViewCellStyle();
@@ -152,12 +154,25 @@ namespace EquipTrack
             this.grid.Name = "grid";
             this.grid.TabIndex = 12;
 
+            this.btnBack.Location = new Point(896, 28);
+            this.btnBack.Size = new Size(80, 30);
+            this.btnBack.Text = "Back";
+            this.btnBack.BackColor = Color.White;
+            this.btnBack.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnBack.FlatStyle = FlatStyle.Flat;
+            this.btnBack.UseVisualStyleBackColor = false;
+            this.btnBack.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.btnBack.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnBack.Name = "btnBack";
+            this.btnBack.TabIndex = 13;
+
             this.MinimumSize = new Size(1024, 735);
             this.ClientSize = new Size(1008, 696);
             this.Text = "Reservations - EquipTrack";
             this.Name = "ReservationForm";
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Controls.Add(this.lblTitle);
+            this.Controls.Add(this.btnBack);
             this.pnlRequest.Name = "pnlRequest";
             this.pnlRequest.BackColor = Color.White;
             this.pnlRequest.Location = new Point(32, 72);
