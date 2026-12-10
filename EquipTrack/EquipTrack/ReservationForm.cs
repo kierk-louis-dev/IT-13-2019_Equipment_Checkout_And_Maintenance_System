@@ -22,6 +22,7 @@ namespace EquipTrack
 
             AddReservationActions();
             btnSubmit.Click += SubmitReservation;
+            btnBack.Click += (sender, e) => Close();
             LoadOptions();
             LoadReservations();
             FormNavigation.Wire(this);
