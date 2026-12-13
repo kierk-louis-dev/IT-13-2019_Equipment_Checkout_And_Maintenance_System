@@ -1,5 +1,5 @@
 using System;
-using System.Drawing;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using EquipTrack.Models;
@@ -18,108 +18,182 @@ namespace EquipTrack
             if (FormNavigation.IsDesignTime(this))
                 return;
 
+            Dialogs.StyleGrid(grid);
+            Dialogs.StyleGrid(dgvHistory);
+            foreach (string header in new[] { "Borrower ID", "Full name", "Department / class", "Contact", "Limit", "Standing" })
+                grid.Columns.Add(header, header);
+            foreach (string header in new[] { "Checkout #", "Equipment", "Checked out", "Due", "Returned" })
+                dgvHistory.Columns.Add(header, header);
+
             btnSave.Click += SaveBorrower;
             btnClear.Click += (sender, e) => ClearInputs();
+            btnSuspend.Click += (sender, e) => ChangeEligibility(false);
+            btnReinstate.Click += (sender, e) => ChangeEligibility(true);
             grid.CellClick += SelectBorrower;
             LoadBorrowers();
+            ClearInputs();
             FormNavigation.Wire(this);
         }
 
         private void LoadBorrowers()
         {
-            grid.DataSource = null;
-            grid.DataSource = manager.GetAll();
-            if (grid.Columns["Password"] != null) grid.Columns["Password"].Visible = false;
-            if (grid.Columns["Role"] != null) grid.Columns["Role"].Visible = false;
+            grid.Rows.Clear();
+            foreach (Borrower borrower in manager.GetAll())
+            {
+                string standing = !borrower.IsActive ? "Inactive" : borrower.IsEligible ? "Eligible" : "Suspended";
+                int index = grid.Rows.Add(borrower.BorrowerCode, borrower.FullName, borrower.DepartmentOrClass,
+                    borrower.ContactNumber, borrower.BorrowingLimit, standing);
+                grid.Rows[index].Tag = borrower.BorrowerId;
+            }
         }
 
         private void SelectBorrower(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || e.RowIndex >= manager.GetAll().Count) return;
-            Borrower borrower = manager.GetAll()[e.RowIndex];
-            selectedBorrowerId = borrower.UserId;
+            if (e.RowIndex < 0 || !(grid.Rows[e.RowIndex].Tag is int)) return;
+            ShowBorrower((int)grid.Rows[e.RowIndex].Tag);
+        }
+
+        private void ShowBorrower(int borrowerId)
+        {
+            Borrower borrower = manager.GetById(borrowerId);
+            if (borrower == null) return;
+            selectedBorrowerId = borrower.BorrowerId;
             txtCode.Text = borrower.BorrowerCode;
-            txtName.Text = borrower.FullName;
+            string last, first, middle;
+            BorrowerManager.SplitName(borrower.FullName, out last, out first, out middle);
+            txtLastName.Text = last;
+            txtFirstName.Text = first;
+            txtMiddleName.Text = middle;
             txtDepartment.Text = borrower.DepartmentOrClass;
             txtContact.Text = borrower.ContactNumber;
-            numLimit.Value = borrower.BorrowingLimit;
-            chkEligible.Checked = borrower.IsEligible;
+            numLimit.Value = Math.Max(numLimit.Minimum, Math.Min(numLimit.Maximum, borrower.BorrowingLimit));
+            chkActive.Checked = borrower.IsActive;
+            btnSuspend.Enabled = borrower.IsEligible;
+            btnReinstate.Enabled = !borrower.IsEligible;
+            ShowHistory(borrower);
+            ShowStanding(borrower);
+        }
+
+        private void ShowHistory(Borrower borrower)
+        {
+            Dictionary<int, string> names = EquipmentNames();
+            dgvHistory.Rows.Clear();
+            foreach (Checkout checkout in manager.CheckoutHistory(borrower.BorrowerId))
+                dgvHistory.Rows.Add(checkout.CheckoutId, string.Join(", ", checkout.Items.Select(line => EquipmentName(names, line.EquipmentId))),
+                    checkout.CheckoutDate.ToShortDateString(), checkout.DueDate.ToShortDateString(),
+                    checkout.ActualReturnDate?.ToShortDateString() ?? (checkout.IsOverdue() ? "Overdue" : "Not yet"));
+        }
+
+        private void ShowStanding(Borrower borrower)
+        {
+            Dictionary<int, string> names = EquipmentNames();
+            var lines = new List<string>();
+            lines.Add(borrower.FullName + " (" + borrower.BorrowerCode + ")");
+            lines.Add(!borrower.IsActive ? "INACTIVE" : borrower.IsEligible ? "Eligible" : "SUSPENDED" +
+                (borrower.SuspendedAt.HasValue ? " since " + borrower.SuspendedAt.Value.ToShortDateString() : string.Empty));
+            lines.Add("Active checkouts: " + manager.ActiveCheckoutCount(borrower.BorrowerId) + " of " + borrower.BorrowingLimit);
+            lines.Add("Can check out now: " + (manager.IsEligibleForCheckout(borrower) ? "Yes" : "No"));
+
+            Section(lines, "Overdue items", manager.CheckoutHistory(borrower.BorrowerId).Where(item => item.IsOverdue())
+                .SelectMany(item => item.Items.Select(line => EquipmentName(names, line.EquipmentId) + " - " + item.OverdueDays() + " day(s) late")));
+            Section(lines, "Unresolved damage", manager.UnresolvedDamage(borrower.BorrowerId)
+                .Select(item => EquipmentName(names, item.EquipmentId) + " - " + item.Description + " (" + item.Status + ")"));
+            Section(lines, "Active reservations", manager.ActiveReservations(borrower.BorrowerId)
+                .Select(item => EquipmentName(names, item.EquipmentId) + " - " + item.PickupDate.ToShortDateString() + " (" + item.Status + ")"));
+            Section(lines, "Suspension log", string.IsNullOrWhiteSpace(borrower.SuspensionReason)
+                ? Enumerable.Empty<string>()
+                : borrower.SuspensionReason.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));
+            txtStanding.Text = string.Join(Environment.NewLine, lines);
+        }
+
+        private static void Section(List<string> lines, string heading, IEnumerable<string> entries)
+        {
+            lines.Add(string.Empty);
+            lines.Add(heading.ToUpperInvariant());
+            int before = lines.Count;
+            lines.AddRange(entries);
+            if (lines.Count == before)
+                lines.Add("None");
+        }
+
+        private static Dictionary<int, string> EquipmentNames()
+        {
+            return new EquipmentManager().GetAll().ToDictionary(item => item.EquipmentId, item => item.Name);
+        }
+
+        private static string EquipmentName(Dictionary<int, string> names, int id)
+        {
+            string name;
+            return names.TryGetValue(id, out name) ? name : "Equipment #" + id;
         }
 
         private void SaveBorrower(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtCode.Text) || string.IsNullOrWhiteSpace(txtName.Text) || string.IsNullOrWhiteSpace(txtDepartment.Text))
+            string fullName, nameError;
+            if (!BorrowerManager.TryComposeName(txtLastName.Text, txtFirstName.Text, txtMiddleName.Text, out fullName, out nameError))
             {
-                MessageBox.Show("Borrower ID, full name, and department/class are required.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(nameError, "Borrower not saved", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                (string.IsNullOrWhiteSpace(txtLastName.Text) ? txtLastName : txtFirstName).Focus();
                 return;
             }
 
-            string borrowerCode = txtCode.Text.Trim();
-            Borrower duplicate = manager.Find(borrowerCode);
-            if (duplicate != null && (!selectedBorrowerId.HasValue || duplicate.UserId != selectedBorrowerId.Value))
-            {
-                MessageBox.Show("That borrower ID is already in use.", "Duplicate borrower ID", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+            if (!selectedBorrowerId.HasValue)
+                txtCode.Text = manager.NextBorrowerCode(); // IDs are handed out automatically
 
-            Borrower borrower = selectedBorrowerId.HasValue
-                ? manager.GetAll().FirstOrDefault(item => item.UserId == selectedBorrowerId.Value)
-                : duplicate;
-            bool created = borrower == null;
-            if (numLimit.Value < 1)
+            var borrower = new Borrower
             {
-                MessageBox.Show("Borrowing limit must be at least one.", "Invalid borrowing limit", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            string previousCode = borrower?.BorrowerCode;
-            string previousName = borrower?.FullName;
-            string previousDepartment = borrower?.DepartmentOrClass;
-            string previousContact = borrower?.ContactNumber;
-            int previousLimit = borrower == null ? 0 : borrower.BorrowingLimit;
-            bool previousEligibility = borrower != null && borrower.IsEligible;
-            if (borrower == null)
+                BorrowerId = selectedBorrowerId ?? 0,
+                BorrowerCode = txtCode.Text,
+                FullName = fullName,
+                DepartmentOrClass = txtDepartment.Text,
+                ContactNumber = txtContact.Text,
+                BorrowingLimit = (int)numLimit.Value,
+                IsActive = chkActive.Checked
+            };
+            string error;
+            if (!manager.Save(borrower, out error))
             {
-                borrower = new Borrower { UserId = manager.GetAll().Count == 0 ? 1 : manager.GetAll().Max(item => item.UserId) + 1, BorrowerCode = borrowerCode };
-                manager.GetAll().Add(borrower);
-            }
-            borrower.BorrowerCode = borrowerCode;
-            borrower.FullName = txtName.Text.Trim();
-            borrower.DepartmentOrClass = txtDepartment.Text.Trim();
-            borrower.ContactNumber = txtContact.Text.Trim();
-            borrower.BorrowingLimit = (int)numLimit.Value;
-            borrower.IsEligible = chkEligible.Checked;
-            try
-            {
-                InMemoryStore.Save();
-            }
-            catch (Exception ex)
-            {
-                if (created)
-                    manager.GetAll().Remove(borrower);
-                else
-                {
-                    borrower.FullName = previousName;
-                    borrower.BorrowerCode = previousCode;
-                    borrower.DepartmentOrClass = previousDepartment;
-                    borrower.ContactNumber = previousContact;
-                    borrower.BorrowingLimit = previousLimit;
-                    borrower.IsEligible = previousEligibility;
-                }
-                MessageBox.Show("Borrower changes could not be saved: " + ex.Message, "Save failed",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                LoadBorrowers();
+                MessageBox.Show(error, "Borrower not saved", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             LoadBorrowers();
-            selectedBorrowerId = borrower.UserId;
+            ShowBorrower(borrower.BorrowerId);
             lblMessage.Text = "Borrower saved.";
-            lblMessage.ForeColor = Color.DarkGreen;
+            lblMessage.ForeColor = System.Drawing.Color.DarkGreen;
+        }
+
+        private void ChangeEligibility(bool reinstate)
+        {
+            if (!selectedBorrowerId.HasValue)
+                return;
+            int id = selectedBorrowerId.Value;
+            var reason = Dialogs.MultilineInput();
+            string action = reinstate ? "Reinstate" : "Suspend";
+            if (!Dialogs.Show(this, action + " borrower", action, () =>
+                {
+                    string error;
+                    bool done = reinstate ? manager.Reinstate(id, reason.Text, out error) : manager.Suspend(id, reason.Text, out error);
+                    return done ? null : error;
+                },
+                new Dialogs.Field("Reason (required)", reason)))
+                return;
+            LoadBorrowers();
+            ShowBorrower(id);
         }
 
         private void ClearInputs()
         {
             selectedBorrowerId = null;
-            txtCode.Clear(); txtName.Clear(); txtDepartment.Clear(); txtContact.Clear(); numLimit.Value = 3; chkEligible.Checked = true;
+            txtCode.Text = manager.NextBorrowerCode();
+            txtLastName.Clear(); txtFirstName.Clear(); txtMiddleName.Clear();
+            txtDepartment.Clear(); txtContact.Clear();
+            numLimit.Value = Math.Max(1, Math.Min(20, new PolicyManager().Get().DefaultBorrowingLimit));
+            chkActive.Checked = true;
+            btnSuspend.Enabled = btnReinstate.Enabled = false;
+            lblMessage.Text = string.Empty;
+            dgvHistory.Rows.Clear();
+            txtStanding.Text = "Select a borrower to see their standing.";
+            grid.ClearSelection();
         }
     }
 }

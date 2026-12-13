@@ -1,34 +1,36 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using EquipTrack.Models;
+using EquipTrack.Repositories;
 using EquipTrack.Services;
 
 namespace EquipTrack
 {
     public partial class DashboardForm : Form
     {
+        private readonly ToolTip alertTips = new ToolTip();
+
         public DashboardForm()
         {
             InitializeComponent();
             if (FormNavigation.IsDesignTime(this))
                 return;
 
-            ApplyRoleView(FormNavigation.CurrentRole);
+            WireAlert(chipAlert0, "Returns");
+            WireAlert(chipAlert1, "Reservations");
+            WireAlert(chipAlert2, "Maintenance");
+            WireAlert(chipAlert3, "Maintenance");
+            VisibleChanged += (sender, args) => { if (Visible) LoadDashboardData(); };
             LoadDashboardData();
             FormNavigation.Wire(this);
         }
 
-        public DashboardForm(string username, string role)
+        private void WireAlert(Control chip, string page)
         {
-            InitializeComponent();
-            if (FormNavigation.IsDesignTime(this))
-                return;
-
-            FormNavigation.SetCurrentUser(username, role);
-            ApplyRoleView(role);
-            LoadDashboardData();
-            FormNavigation.Wire(this);
+            chip.Cursor = Cursors.Hand;
+            chip.Click += (sender, args) => FormNavigation.Navigate(this, page);
         }
 
         private void LoadDashboardData()
@@ -38,76 +40,45 @@ namespace EquipTrack
             lblStatCap0.Text = "Available equipment";
             lblStatNum1.Text = reportManager.CountByStatus(EquipmentStatus.CheckedOut).ToString();
             lblStatCap1.Text = "Checked out";
-            lblStatNum2.Text = reportManager.OverdueCheckoutCount().ToString();
+            lblStatNum2.Text = reportManager.OverdueCheckouts().Count.ToString();
             lblStatCap2.Text = "Overdue returns";
             lblStatNum3.Text = reportManager.CountByStatus(EquipmentStatus.UnderMaintenance).ToString();
             lblStatCap3.Text = "Under maintenance";
 
-            dgvDue.Rows.Clear();
-            bool borrowerRole = string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase);
-            int? borrowerId = borrowerRole
-                ? FormNavigation.CurrentBorrowerId
-                : (int?)null;
+            var equipment = new EquipmentManager().GetAll().ToDictionary(item => item.EquipmentId, item => item.Name);
+            var borrowers = new BorrowerManager().GetAll().ToDictionary(item => item.BorrowerId, item => item.FullName);
+            Func<int, string> equipmentName = id => equipment.ContainsKey(id) ? equipment[id] : "Unknown equipment";
 
-            var dueCheckouts = InMemoryStore.Checkouts
-                .Where(item => !item.ActualReturnDate.HasValue && (!borrowerRole || (borrowerId.HasValue && item.BorrowerId == borrowerId.Value)))
-                .OrderBy(item => item.DueDate)
-                .ToList();
-            if (borrowerRole)
+            dgvDue.Rows.Clear();
+            var overdueLines = new List<string>();
+            foreach (Checkout checkout in RepositoryFactory.Checkouts.GetActive().OrderBy(item => item.DueDate))
             {
-                lblStatNum1.Text = dueCheckouts.Sum(item => item.Items.Count).ToString();
-                lblStatNum2.Text = dueCheckouts.Count(item => item.IsOverdue()).ToString();
-            }
-            foreach (Checkout checkout in dueCheckouts)
-            {
-                Borrower borrower = InMemoryStore.Borrowers.FirstOrDefault(item => item.UserId == checkout.BorrowerId);
+                string borrower = borrowers.ContainsKey(checkout.BorrowerId) ? borrowers[checkout.BorrowerId] : "Unknown borrower";
                 string status = checkout.IsOverdue()
                     ? "Overdue by " + checkout.OverdueDays() + " day(s)"
                     : "Due " + checkout.DueDate.ToShortDateString();
-                foreach (CheckoutItem checkoutItem in checkout.Items)
+                foreach (CheckoutItem line in checkout.Items)
                 {
-                    Equipment equipment = InMemoryStore.Equipment.FirstOrDefault(item => item.EquipmentId == checkoutItem.EquipmentId);
-                    if (equipment != null)
-                        dgvDue.Rows.Add(equipment.Name, borrower?.FullName ?? "Unknown borrower", checkout.DueDate.ToShortDateString(), status);
+                    dgvDue.Rows.Add(equipmentName(line.EquipmentId), borrower, checkout.DueDate.ToShortDateString(), status);
+                    if (checkout.IsOverdue())
+                        overdueLines.Add(equipmentName(line.EquipmentId) + " - " + borrower + " (" + status + ")");
                 }
             }
-
             if (dgvDue.Rows.Count == 0)
                 dgvDue.Rows.Add("No active checkouts", "", "", "");
-            int overdueCount = borrowerRole ? dueCheckouts.Count(item => item.IsOverdue()) : reportManager.OverdueCheckoutCount();
-            int pendingReservations = borrowerRole && borrowerId.HasValue
-                ? InMemoryStore.Reservations.Count(item => item.BorrowerId == borrowerId.Value && item.Status == ReservationStatus.Pending)
-                : reportManager.PendingReservationCount();
-            chipAlert0.Text = overdueCount + " overdue checkout" + (overdueCount == 1 ? "" : "s");
-            chipAlert1.Text = pendingReservations + " pending reservation" + (pendingReservations == 1 ? "" : "s");
-            int maintenanceDue = InMemoryStore.MaintenanceRequests.Count(item => item.Status == MaintenanceStatus.Scheduled && item.ScheduledDate.HasValue && item.ScheduledDate.Value.Date <= DateTime.Today.AddDays(7));
-            int openWorkOrders = InMemoryStore.MaintenanceRequests.Count(item => item.Status != MaintenanceStatus.Completed && item.Status != MaintenanceStatus.Cancelled);
-            chipAlert2.Text = maintenanceDue + " maintenance item(s) due this week";
-            chipAlert3.Text = openWorkOrders + " open maintenance work order(s)";
-        }
 
-        private void ApplyRoleView(string role)
-        {
-            bool borrower = string.Equals(role, "Borrower", System.StringComparison.OrdinalIgnoreCase);
-            if (!borrower)
-                return;
+            int pending = reportManager.PendingReservationCount();
+            var scheduled = reportManager.ScheduledMaintenance();
+            int dueSoon = scheduled.Count(item => item.ScheduledDate.HasValue && item.ScheduledDate.Value.Date <= DateTime.Today.AddDays(7));
+            int openOrders = new MaintenanceManager().GetAll().Count(item => MaintenanceManager.IsOpen(item.Status));
 
-            lblTitle.Text = "Borrower Dashboard";
-            var browseButton = new System.Windows.Forms.Button
-            {
-                Name = "btnBrowseEquipment",
-                Text = "Browse equipment",
-                Location = new System.Drawing.Point(1114, 18),
-                Size = new System.Drawing.Size(140, 34),
-                FlatStyle = System.Windows.Forms.FlatStyle.Flat,
-                BackColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5"),
-                ForeColor = System.Drawing.Color.White,
-                Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold),
-                UseVisualStyleBackColor = false,
-                Cursor = System.Windows.Forms.Cursors.Hand
-            };
-            browseButton.FlatAppearance.BorderSize = 0;
-            Controls.Add(browseButton);
+            chipAlert0.Text = overdueLines.Count + " overdue item" + (overdueLines.Count == 1 ? "" : "s");
+            chipAlert1.Text = pending + " pending request" + (pending == 1 ? "" : "s");
+            chipAlert2.Text = scheduled.Count + " scheduled maintenance (" + dueSoon + " due in 7 days)";
+            chipAlert3.Text = openOrders + " open maintenance work order(s)";
+            alertTips.SetToolTip(chipAlert0, string.Join(Environment.NewLine, overdueLines));
+            alertTips.SetToolTip(chipAlert2, string.Join(Environment.NewLine, scheduled.Select(item =>
+                equipmentName(item.EquipmentId) + " - " + item.ScheduledDate?.ToShortDateString())));
         }
     }
 }

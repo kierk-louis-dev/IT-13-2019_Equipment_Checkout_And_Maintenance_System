@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -32,10 +32,34 @@ namespace EquipTrack
         private System.Windows.Forms.Button btnNavReports;
         private System.Windows.Forms.Label lblUser;
         private Panel pnlRequest;
+        private Label lblCategory;
+        private ComboBox cmbCategory;
+        private Label lblLocation;
+        private ComboBox cmbLocation;
+        private Label lblQuantity;
+        private NumericUpDown numQuantity;
+        private CheckBox chkShowBooked;
+        private Button btnApprove;
+        private Button btnDecline;
+        private Button btnCancelReservation;
+        private Button btnWaitlist;
+        private Button btnPromote;
 
         private void InitializeComponent()
         {
             this.pnlRequest = new Panel();
+            this.lblCategory = new Label();
+            this.cmbCategory = new ComboBox();
+            this.lblLocation = new Label();
+            this.cmbLocation = new ComboBox();
+            this.lblQuantity = new Label();
+            this.numQuantity = new NumericUpDown();
+            this.chkShowBooked = new CheckBox();
+            this.btnApprove = new Button();
+            this.btnDecline = new Button();
+            this.btnCancelReservation = new Button();
+            this.btnWaitlist = new Button();
+            this.btnPromote = new Button();
             this.lblTitle = new Label();
             this.lblBorrower = new Label();
             this.cmbBorrower = new ComboBox();
@@ -95,15 +119,15 @@ namespace EquipTrack
             this.cmbBorrower.Name = "cmbBorrower";
             this.cmbBorrower.TabIndex = 2;
 
-            this.lblEquipment.Location = new Point(340, 16);
+            this.lblEquipment.Location = new Point(340, 82);
             this.lblEquipment.AutoSize = true;
-            this.lblEquipment.Text = "Available equipment";
+            this.lblEquipment.Text = "Available equipment (free units)";
             this.lblEquipment.Name = "lblEquipment";
             this.lblEquipment.TabIndex = 3;
 
-            this.cmbEquipment.Location = new Point(340, 38);
+            this.cmbEquipment.Location = new Point(340, 104);
             this.cmbEquipment.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.cmbEquipment.Size = new Size(658, 23);
+            this.cmbEquipment.Size = new Size(416, 23);
             this.cmbEquipment.Name = "cmbEquipment";
             this.cmbEquipment.TabIndex = 4;
 
@@ -133,14 +157,14 @@ namespace EquipTrack
             this.dtpReturn.Name = "dtpReturn";
             this.dtpReturn.TabIndex = 8;
 
-            this.lblNotes.Location = new Point(340, 82);
+            this.lblNotes.Location = new Point(772, 82);
             this.lblNotes.AutoSize = true;
             this.lblNotes.Text = "Notes";
             this.lblNotes.Name = "lblNotes";
             this.lblNotes.TabIndex = 9;
 
-            this.txtNotes.Location = new Point(340, 104);
-            this.txtNotes.Size = new Size(658, 23);
+            this.txtNotes.Location = new Point(772, 104);
+            this.txtNotes.Size = new Size(226, 23);
             this.txtNotes.Name = "txtNotes";
             this.txtNotes.TabIndex = 10;
 
@@ -160,6 +184,7 @@ namespace EquipTrack
             this.grid.Size = new Size(1018, 462);
             this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             this.grid.ReadOnly = true;
+            this.grid.MultiSelect = false;
             this.grid.AllowUserToAddRows = false;
             this.grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             this.grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -343,6 +368,115 @@ namespace EquipTrack
             this.pnlRequest.Controls.Add(this.lblNotes);
             this.pnlRequest.Controls.Add(this.txtNotes);
             this.pnlRequest.Controls.Add(this.btnSubmit);
+
+            this.lblCategory.Location = new Point(340, 16);
+            this.lblCategory.AutoSize = true;
+            this.lblCategory.Text = "Category";
+            this.lblCategory.Name = "lblCategory";
+            this.pnlRequest.Controls.Add(this.lblCategory);
+
+            this.cmbCategory.Location = new Point(340, 38);
+            this.cmbCategory.Size = new Size(200, 23);
+            this.cmbCategory.Name = "cmbCategory";
+            this.cmbCategory.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.pnlRequest.Controls.Add(this.cmbCategory);
+
+            this.lblLocation.Location = new Point(556, 16);
+            this.lblLocation.AutoSize = true;
+            this.lblLocation.Text = "Location";
+            this.lblLocation.Name = "lblLocation";
+            this.pnlRequest.Controls.Add(this.lblLocation);
+
+            this.cmbLocation.Location = new Point(556, 38);
+            this.cmbLocation.Size = new Size(200, 23);
+            this.cmbLocation.Name = "cmbLocation";
+            this.cmbLocation.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.pnlRequest.Controls.Add(this.cmbLocation);
+
+            this.lblQuantity.Location = new Point(772, 16);
+            this.lblQuantity.AutoSize = true;
+            this.lblQuantity.Text = "Quantity";
+            this.lblQuantity.Name = "lblQuantity";
+            this.pnlRequest.Controls.Add(this.lblQuantity);
+
+            this.numQuantity.Location = new Point(772, 38);
+            this.numQuantity.Size = new Size(70, 23);
+            this.numQuantity.Name = "numQuantity";
+            this.numQuantity.Minimum = 1;
+            this.numQuantity.Maximum = 999;
+            this.numQuantity.Value = 1;
+            this.pnlRequest.Controls.Add(this.numQuantity);
+
+            this.chkShowBooked.Location = new Point(862, 38);
+            this.chkShowBooked.Size = new Size(140, 23);
+            this.chkShowBooked.Name = "chkShowBooked";
+            this.chkShowBooked.Text = "Include booked";
+            this.pnlRequest.Controls.Add(this.chkShowBooked);
+
+            this.btnApprove.Location = new Point(20, 148);
+            this.btnApprove.Size = new Size(110, 30);
+            this.btnApprove.Text = "Approve";
+            this.btnApprove.BackColor = ColorTranslator.FromHtml("#065F46");
+            this.btnApprove.ForeColor = Color.White;
+            this.btnApprove.FlatStyle = FlatStyle.Flat;
+            this.btnApprove.UseVisualStyleBackColor = false;
+            this.btnApprove.Cursor = Cursors.Hand;
+            this.btnApprove.Name = "btnApprove";
+            this.btnApprove.FlatAppearance.BorderSize = 0;
+            this.btnApprove.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.pnlRequest.Controls.Add(this.btnApprove);
+
+            this.btnDecline.Location = new Point(140, 148);
+            this.btnDecline.Size = new Size(110, 30);
+            this.btnDecline.Text = "Decline";
+            this.btnDecline.BackColor = ColorTranslator.FromHtml("#991B1B");
+            this.btnDecline.ForeColor = Color.White;
+            this.btnDecline.FlatStyle = FlatStyle.Flat;
+            this.btnDecline.UseVisualStyleBackColor = false;
+            this.btnDecline.Cursor = Cursors.Hand;
+            this.btnDecline.Name = "btnDecline";
+            this.btnDecline.FlatAppearance.BorderSize = 0;
+            this.btnDecline.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.pnlRequest.Controls.Add(this.btnDecline);
+
+            this.btnCancelReservation.Location = new Point(260, 148);
+            this.btnCancelReservation.Size = new Size(110, 30);
+            this.btnCancelReservation.Text = "Cancel selected";
+            this.btnCancelReservation.BackColor = ColorTranslator.FromHtml("#475569");
+            this.btnCancelReservation.ForeColor = Color.White;
+            this.btnCancelReservation.FlatStyle = FlatStyle.Flat;
+            this.btnCancelReservation.UseVisualStyleBackColor = false;
+            this.btnCancelReservation.Cursor = Cursors.Hand;
+            this.btnCancelReservation.Name = "btnCancelReservation";
+            this.btnCancelReservation.FlatAppearance.BorderSize = 0;
+            this.btnCancelReservation.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.pnlRequest.Controls.Add(this.btnCancelReservation);
+
+            this.btnWaitlist.Location = new Point(380, 148);
+            this.btnWaitlist.Size = new Size(110, 30);
+            this.btnWaitlist.Text = "Waitlist";
+            this.btnWaitlist.BackColor = Color.White;
+            this.btnWaitlist.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnWaitlist.FlatStyle = FlatStyle.Flat;
+            this.btnWaitlist.UseVisualStyleBackColor = false;
+            this.btnWaitlist.Cursor = Cursors.Hand;
+            this.btnWaitlist.Name = "btnWaitlist";
+            this.btnWaitlist.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.btnWaitlist.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.pnlRequest.Controls.Add(this.btnWaitlist);
+
+            this.btnPromote.Location = new Point(500, 148);
+            this.btnPromote.Size = new Size(150, 30);
+            this.btnPromote.Text = "Promote waitlisted";
+            this.btnPromote.BackColor = Color.White;
+            this.btnPromote.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnPromote.FlatStyle = FlatStyle.Flat;
+            this.btnPromote.UseVisualStyleBackColor = false;
+            this.btnPromote.Cursor = Cursors.Hand;
+            this.btnPromote.Name = "btnPromote";
+            this.btnPromote.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.btnPromote.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.pnlRequest.Controls.Add(this.btnPromote);
             this.Controls.Add(this.grid);
             ((ISupportInitialize)this.grid).EndInit();
             this.ResumeLayout(false);
