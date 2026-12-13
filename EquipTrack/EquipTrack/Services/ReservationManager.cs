@@ -147,13 +147,26 @@ namespace EquipTrack.Services
                 status == ReservationStatus.Waitlisted;
         }
 
+        /// <summary>Approves a pending request, or a waitlisted one that is first in line and whose dates are free.</summary>
         public bool Approve(int reservationId, out string error)
         {
             return ChangeStatus(reservationId, ReservationStatus.Approved, reservation =>
             {
-                if (reservation.Status != ReservationStatus.Pending)
-                    return "Only pending reservations can be approved.";
-                return CheckCanHold(reservation, new Commitments());
+                if (reservation.Status != ReservationStatus.Pending && reservation.Status != ReservationStatus.Waitlisted)
+                    return "Only pending or waitlisted reservations can be approved.";
+
+                var commitments = new Commitments();
+                string problem = CheckCanHold(reservation, commitments);
+                if (problem != null || reservation.Status == ReservationStatus.Pending)
+                    return problem;
+
+                Reservation ahead = commitments.Reservations
+                    .Where(other => other.Status == ReservationStatus.Waitlisted && other.EquipmentId == reservation.EquipmentId &&
+                        other.ReservationId != reservation.ReservationId && other.CreatedAt < reservation.CreatedAt &&
+                        other.PickupDate.Date <= reservation.ReturnDate.Date && other.ReturnDate.Date >= reservation.PickupDate.Date)
+                    .OrderBy(other => other.CreatedAt)
+                    .FirstOrDefault(other => CheckCanHold(other, commitments) == null);
+                return ahead == null ? null : "Reservation #" + ahead.ReservationId + " is ahead in the waitlist. Approve or decline it first.";
             }, out error);
         }
 
@@ -170,36 +183,7 @@ namespace EquipTrack.Services
                 IsOpen(reservation.Status) ? null : "Only pending, approved, or waitlisted reservations can be cancelled.", out error);
         }
 
-        public bool Waitlist(int reservationId, out string error)
-        {
-            return ChangeStatus(reservationId, ReservationStatus.Waitlisted, reservation =>
-                reservation.Status == ReservationStatus.Pending ? null : "Only pending reservations can be waitlisted.", out error);
-        }
-
-        /// <summary>Moves a waitlisted request back to pending once its dates are free.</summary>
-        public bool Promote(int reservationId, out string error)
-        {
-            return ChangeStatus(reservationId, ReservationStatus.Pending, reservation =>
-            {
-                if (reservation.Status != ReservationStatus.Waitlisted)
-                    return "Only waitlisted reservations can be promoted.";
-
-                var commitments = new Commitments();
-                string problem = CheckCanHold(reservation, commitments);
-                if (problem != null)
-                    return problem;
-
-                Reservation ahead = commitments.Reservations
-                    .Where(other => other.Status == ReservationStatus.Waitlisted && other.EquipmentId == reservation.EquipmentId &&
-                        other.ReservationId != reservation.ReservationId && other.CreatedAt < reservation.CreatedAt &&
-                        other.PickupDate.Date <= reservation.ReturnDate.Date && other.ReturnDate.Date >= reservation.PickupDate.Date)
-                    .OrderBy(other => other.CreatedAt)
-                    .FirstOrDefault(other => CheckCanHold(other, commitments) == null);
-                return ahead == null ? null : "Reservation #" + ahead.ReservationId + " is ahead in the waitlist. Promote or decline it first.";
-            }, out error);
-        }
-
-        /// <summary>Waitlisted requests that could be promoted now.</summary>
+        /// <summary>Waitlisted requests that could be approved now.</summary>
         public IList<Reservation> PromotableWaitlist()
         {
             var commitments = new Commitments();

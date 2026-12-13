@@ -27,13 +27,10 @@ namespace EquipTrack
             dtpPickup.ValueChanged += (sender, args) => RefreshEquipment();
             dtpReturn.ValueChanged += (sender, args) => RefreshEquipment();
             numQuantity.ValueChanged += (sender, args) => RefreshEquipment();
-            chkShowBooked.CheckedChanged += (sender, args) => RefreshEquipment();
             btnSubmit.Click += SubmitReservation;
             btnApprove.Click += (sender, args) => ChangeSelected(manager.Approve, "approved");
             btnDecline.Click += (sender, args) => ChangeSelected(manager.Decline, "declined");
             btnCancelReservation.Click += (sender, args) => ChangeSelected(manager.Cancel, "cancelled");
-            btnWaitlist.Click += (sender, args) => ChangeSelected(manager.Waitlist, "waitlisted");
-            btnPromote.Click += (sender, args) => ChangeSelected(manager.Promote, "promoted to pending");
             // Keep white button text readable on hover.
             Load += (sender, args) =>
             {
@@ -78,9 +75,12 @@ namespace EquipTrack
         {
             var previous = cmbEquipment.SelectedItem as Option;
             List<Option> options = manager.Search(SelectedFilter(cmbCategory), SelectedFilter(cmbLocation),
-                    dtpPickup.Value.Date, dtpReturn.Value.Date, (int)numQuantity.Value, chkShowBooked.Checked)
+                    dtpPickup.Value.Date, dtpReturn.Value.Date, (int)numQuantity.Value, true)
+                // Free items first, so the default choice can be booked right away.
+                .OrderBy(item => item.FreeUnits < (int)numQuantity.Value)
                 .Select(item => new Option(item.Equipment.EquipmentId, item.Equipment.AssetTag + " - " + item.Equipment.Name +
-                    " (" + item.FreeUnits + " of " + item.Equipment.Quantity + " free)"))
+                    " (" + item.FreeUnits + " of " + item.Equipment.Quantity + " free)" +
+                    (item.FreeUnits < (int)numQuantity.Value ? " - not available" : "")))
                 .ToList();
             // An empty list looks like a bug, so say why nothing is shown. Id 0 is never submitted.
             if (options.Count == 0)
@@ -96,8 +96,6 @@ namespace EquipTrack
         {
             if (dtpReturn.Value.Date < dtpPickup.Value.Date)
                 return "Return date must be on or after the pickup date.";
-            if (!chkShowBooked.Checked)
-                return "No equipment available for these dates. Try other dates, or tick \"Include booked\".";
             return "No equipment matches these filters. Try All categories / All locations or a smaller quantity.";
         }
 
@@ -116,8 +114,7 @@ namespace EquipTrack
                 item.Quantity,
                 Pickup = item.PickupDate.ToShortDateString(),
                 Return = item.ReturnDate.ToShortDateString(),
-                Status = item.Status.ToString(),
-                Waitlist = ready.Contains(item.ReservationId) ? "Ready to promote" : string.Empty,
+                Status = item.Status + (ready.Contains(item.ReservationId) ? " (ready)" : string.Empty),
                 item.Notes
             }).ToList();
 
@@ -141,7 +138,7 @@ namespace EquipTrack
             var equipment = cmbEquipment.SelectedItem as Option;
             if (borrower == null || equipment == null || equipment.Id == 0)
             {
-                Warn("Select a borrower and equipment. Tick \"Include booked\" to waitlist a booked item.", "Validation");
+                Warn("Select a borrower and equipment.", "Validation");
                 return;
             }
 
