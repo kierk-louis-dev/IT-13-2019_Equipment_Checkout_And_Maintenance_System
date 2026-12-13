@@ -42,8 +42,10 @@ namespace EquipTrack
             foreach (Borrower borrower in manager.GetAll())
             {
                 string standing = !borrower.IsActive ? "Inactive" : borrower.IsEligible ? "Eligible" : "Suspended";
+                int effectiveLimit = manager.EffectiveBorrowingLimit(borrower);
+                string limit = effectiveLimit == 0 ? "No limit" : effectiveLimit.ToString();
                 int index = grid.Rows.Add(borrower.BorrowerCode, borrower.FullName, borrower.DepartmentOrClass,
-                    borrower.ContactNumber, borrower.BorrowingLimit, standing);
+                    borrower.ContactNumber, limit, standing);
                 grid.Rows[index].Tag = borrower.BorrowerId;
             }
         }
@@ -67,7 +69,8 @@ namespace EquipTrack
             txtMiddleName.Text = middle;
             cboDepartment.SelectedIndex = cboDepartment.Items.IndexOf(borrower.DepartmentOrClass ?? string.Empty);
             txtContact.Text = borrower.ContactNumber;
-            numLimit.Value = Math.Max(numLimit.Minimum, Math.Min(numLimit.Maximum, borrower.BorrowingLimit));
+            SetBorrowingLimitRange(new PolicyManager().Get().DefaultBorrowingLimit, borrower.BorrowingLimit);
+            numLimit.Enabled = true;
             chkActive.Checked = borrower.IsActive;
             btnSuspend.Enabled = borrower.IsEligible;
             btnReinstate.Enabled = !borrower.IsEligible;
@@ -92,7 +95,9 @@ namespace EquipTrack
             lines.Add(borrower.FullName + " (" + borrower.BorrowerCode + ")");
             lines.Add(!borrower.IsActive ? "INACTIVE" : borrower.IsEligible ? "Eligible" : "SUSPENDED" +
                 (borrower.SuspendedAt.HasValue ? " since " + borrower.SuspendedAt.Value.ToShortDateString() : string.Empty));
-            lines.Add("Active checkouts: " + manager.ActiveCheckoutCount(borrower.BorrowerId) + " of " + borrower.BorrowingLimit);
+            int effectiveLimit = manager.EffectiveBorrowingLimit(borrower);
+            string limit = effectiveLimit == 0 ? "No limit" : effectiveLimit.ToString();
+            lines.Add("Active checkouts: " + manager.ActiveCheckoutCount(borrower.BorrowerId) + " of " + limit);
             lines.Add("Can check out now: " + (manager.IsEligibleForCheckout(borrower) ? "Yes" : "No"));
 
             Section(lines, "Overdue items", new ReturnManager().OverdueCheckouts().Where(item => item.BorrowerId == borrower.BorrowerId)
@@ -180,13 +185,28 @@ namespace EquipTrack
             ShowBorrower(id);
         }
 
+        private void SetBorrowingLimitRange(int policyMaximum, int currentLimit)
+        {
+            int displayedLimit = policyMaximum == 0
+                ? currentLimit
+                : Math.Min(policyMaximum, currentLimit == 0 ? policyMaximum : currentLimit);
+            numLimit.Minimum = 0;
+            numLimit.Maximum = int.MaxValue;
+            numLimit.Value = 0;
+            numLimit.Minimum = policyMaximum == 0 ? 0 : 1;
+            numLimit.Maximum = policyMaximum == 0 ? int.MaxValue : policyMaximum;
+            numLimit.Value = displayedLimit;
+        }
+
         private void ClearInputs()
         {
             selectedBorrowerId = null;
             txtCode.Text = manager.NextBorrowerCode();
             txtLastName.Clear(); txtFirstName.Clear(); txtMiddleName.Clear();
             cboDepartment.SelectedIndex = -1; txtContact.Clear();
-            numLimit.Value = Math.Max(1, Math.Min(20, new PolicyManager().Get().DefaultBorrowingLimit));
+            int policyMaximum = new PolicyManager().Get().DefaultBorrowingLimit;
+            SetBorrowingLimitRange(policyMaximum, policyMaximum);
+            numLimit.Enabled = true;
             chkActive.Checked = true;
             btnSuspend.Enabled = btnReinstate.Enabled = false;
             lblMessage.Text = string.Empty;
