@@ -347,8 +347,8 @@ namespace EquipTrack
             this.numLimit.Name = "numLimit";
             this.numLimit.Location = new System.Drawing.Point(640, 104);
             this.numLimit.Size = new System.Drawing.Size(124, 23);
-            this.numLimit.Minimum = 1M;
-            this.numLimit.Maximum = 20M;
+            this.numLimit.Minimum = 0M;
+            this.numLimit.Maximum = 2147483647M;
             this.numLimit.Value = 3M;
             this.pnlBorrowerDetails.Controls.Add(this.numLimit);
             // chkActive
