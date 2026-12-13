@@ -70,7 +70,8 @@ namespace EquipTrack
             numCharge.Enabled = btnResolve.Enabled;
 
             ReturnRecord record = report == null ? null : WorkflowData.Returns.GetAll()
-                .FirstOrDefault(item => item.CheckoutId == report.CheckoutId);
+                .Where(item => item.CheckoutId == report.CheckoutId && (item.Items.Count == 0 || item.Items.Any(a => a.EquipmentId == report.EquipmentId)))
+                .OrderBy(item => Math.Abs((item.ReturnedAt - report.ReportedAt).TotalSeconds)).FirstOrDefault();
             SetPhoto(record?.PhotoPath);
         }
 

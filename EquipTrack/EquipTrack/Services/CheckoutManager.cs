@@ -21,10 +21,10 @@ namespace EquipTrack.Services
         private readonly BorrowerManager borrowerManager = new BorrowerManager();
         private readonly ReservationManager reservationManager = new ReservationManager();
 
-        public IList<Reservation> ApprovedReservations()
+        public IList<Reservation> ConfirmedReservations()
         {
             return WorkflowData.Reservations.GetAll()
-                .Where(item => item.Status == ReservationStatus.Approved && item.ReturnDate.Date >= DateTime.Today)
+                .Where(item => item.Status == ReservationStatus.Confirmed && item.ReturnDate.Date >= DateTime.Today)
                 .OrderBy(item => item.PickupDate)
                 .ToList();
         }
@@ -61,13 +61,9 @@ namespace EquipTrack.Services
             error = null;
             if (equipment == null)
                 error = "The equipment could not be found.";
-            else if (equipment.Status == EquipmentStatus.UnderMaintenance || equipment.Status == EquipmentStatus.Retired ||
+            else if (equipment.Status == EquipmentStatus.Retired ||
                 equipment.Status == EquipmentStatus.Lost)
                 error = equipment.Name + " is " + Describe(equipment.Status) + " and cannot be checked out.";
-            else if (WorkflowData.Maintenance.GetAll().Any(item => item.EquipmentId == equipment.EquipmentId &&
-                ReservationManager.IsActiveMaintenance(item) && (item.Status != MaintenanceStatus.Scheduled ||
-                !item.ScheduledDate.HasValue || item.ScheduledDate.Value.Date <= to.Date)))
-                error = equipment.Name + " has open maintenance and cannot be checked out for these dates.";
             else if (quantity < 1)
                 error = "Quantity for " + equipment.Name + " must be at least 1.";
             else
@@ -95,8 +91,8 @@ namespace EquipTrack.Services
             else if (borrower == null)
                 error = "Select a valid borrower.";
             else if (!borrowerManager.IsEligibleForCheckout(borrower))
-                error = "This borrower is not eligible or has reached the borrowing limit." +
-                    (string.IsNullOrWhiteSpace(borrower.SuspensionReason) ? string.Empty : " " + borrower.SuspensionReason);
+                error = borrower.IsEligible ? "This borrower is inactive or has reached the borrowing limit."
+                    : "Borrowing suspended. " + borrowerManager.StandingHistory(borrower).FirstOrDefault();
             else if (lines == null || lines.Count == 0)
                 error = "Add at least one item.";
             else if (lines.Select(line => line.EquipmentId).Distinct().Count() != lines.Count)
@@ -113,8 +109,8 @@ namespace EquipTrack.Services
             if (reservationId.HasValue)
             {
                 Reservation reservation = WorkflowData.Reservations.GetById(reservationId.Value);
-                if (reservation == null || reservation.Status != ReservationStatus.Approved)
-                    error = "That reservation is no longer approved.";
+                if (reservation == null || reservation.Status != ReservationStatus.Confirmed)
+                    error = "That reservation is no longer confirmed.";
                 else if (reservation.BorrowerId != borrowerId)
                     error = "That reservation belongs to another borrower.";
                 else if (DateTime.Today < reservation.PickupDate.Date || DateTime.Today > reservation.ReturnDate.Date)
@@ -122,6 +118,8 @@ namespace EquipTrack.Services
                         reservation.PickupDate.ToShortDateString() + " to " + reservation.ReturnDate.ToShortDateString() + ".";
                 else if (!lines.Any(line => line.EquipmentId == reservation.EquipmentId))
                     error = "The reserved item must be on this checkout.";
+                else if (!lines.Any(line => line.EquipmentId == reservation.EquipmentId && line.Quantity == reservation.Quantity))
+                    error = "Use the confirmed quantity or edit the reservation first.";
                 if (error != null)
                     return false;
             }
@@ -208,6 +206,8 @@ namespace EquipTrack.Services
                 WorkflowData.Equipment.Update(equipment);
 
                 string why = "Checkout #" + checkout.CheckoutId;
+                EquipmentHistoryManager.Log(line.EquipmentId, "Custody issued", "Stock",
+                    EquipmentHistoryManager.BorrowerLabel(borrowerId), why + ", " + line.Quantity + " unit(s)");
                 if (oldStatus != equipment.Status)
                     EquipmentHistoryManager.Log(equipment.EquipmentId, "Status", oldStatus.ToString(), equipment.Status.ToString(), why);
                 if (oldCondition != equipment.Condition)
@@ -217,7 +217,10 @@ namespace EquipTrack.Services
             if (reservationId.HasValue)
             {
                 Reservation reservation = WorkflowData.Reservations.GetById(reservationId.Value);
+                string before = EquipmentHistoryManager.Describe(reservation);
                 reservation.Status = ReservationStatus.Fulfilled;
+                EquipmentHistoryManager.Log(reservation.EquipmentId, "Reservation fulfilled", before,
+                    EquipmentHistoryManager.Describe(reservation), "Checkout #" + checkout.CheckoutId);
                 reservation.CheckoutId = checkout.CheckoutId;
                 WorkflowData.Reservations.Update(reservation);
             }

@@ -25,7 +25,7 @@ namespace EquipTrack
         private System.Windows.Forms.Label lblMiddleName;
         private System.Windows.Forms.TextBox txtMiddleName;
         private System.Windows.Forms.Label lblDepartment;
-        private System.Windows.Forms.TextBox txtDepartment;
+        private System.Windows.Forms.ComboBox cboDepartment;
         private System.Windows.Forms.Label lblContact;
         private System.Windows.Forms.TextBox txtContact;
         private System.Windows.Forms.Label lblLimit;
@@ -70,7 +70,7 @@ namespace EquipTrack
             this.lblMiddleName = new System.Windows.Forms.Label();
             this.txtMiddleName = new System.Windows.Forms.TextBox();
             this.lblDepartment = new System.Windows.Forms.Label();
-            this.txtDepartment = new System.Windows.Forms.TextBox();
+            this.cboDepartment = new System.Windows.Forms.ComboBox();
             this.lblContact = new System.Windows.Forms.Label();
             this.txtContact = new System.Windows.Forms.TextBox();
             this.lblLimit = new System.Windows.Forms.Label();
@@ -313,12 +313,14 @@ namespace EquipTrack
             this.lblDepartment.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblDepartment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
             this.pnlBorrowerDetails.Controls.Add(this.lblDepartment);
-            // txtDepartment
-            this.txtDepartment.Name = "txtDepartment";
-            this.txtDepartment.Location = new System.Drawing.Point(20, 104);
-            this.txtDepartment.Size = new System.Drawing.Size(360, 23);
-            this.txtDepartment.MaxLength = 120;
-            this.pnlBorrowerDetails.Controls.Add(this.txtDepartment);
+            // cboDepartment
+            this.cboDepartment.Name = "cboDepartment";
+            this.cboDepartment.Location = new System.Drawing.Point(20, 104);
+            this.cboDepartment.Size = new System.Drawing.Size(360, 23);
+            this.cboDepartment.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboDepartment.DropDownWidth = 500;
+            this.cboDepartment.MaxDropDownItems = 9;
+            this.pnlBorrowerDetails.Controls.Add(this.cboDepartment);
             // lblContact
             this.lblContact.Name = "lblContact";
             this.lblContact.Location = new System.Drawing.Point(400, 82);

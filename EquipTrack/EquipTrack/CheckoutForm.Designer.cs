@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -8,11 +8,10 @@ namespace EquipTrack
     {
         private Label lblTitle;
         private Label lblBorrowerId;
-        private TextBox txtBorrowerId;
-        private Button btnFind;
+        private ComboBox cmbBorrower;
         private Label lblBName;
         private Label lblAssetTag;
-        private TextBox txtAssetTag;
+        private ComboBox cmbEquipment;
         private Button btnAddItem;
         private Label lblCheckoutDate;
         private DateTimePicker dtpCheckoutDate;
@@ -58,11 +57,10 @@ namespace EquipTrack
             this.pnlBorrower = new Panel();
             this.lblTitle = new Label();
             this.lblBorrowerId = new Label();
-            this.txtBorrowerId = new TextBox();
-            this.btnFind = new Button();
+            this.cmbBorrower = new ComboBox();
             this.lblBName = new Label();
             this.lblAssetTag = new Label();
-            this.txtAssetTag = new TextBox();
+            this.cmbEquipment = new ComboBox();
             this.btnAddItem = new Button();
             this.lblCheckoutDate = new Label();
             this.dtpCheckoutDate = new DateTimePicker();
@@ -109,25 +107,18 @@ namespace EquipTrack
 
             this.lblBorrowerId.Location = new Point(20, 18);
             this.lblBorrowerId.AutoSize = true;
-            this.lblBorrowerId.Text = "Borrower ID";
+            this.lblBorrowerId.Text = "Search borrowers by ID or full name";
             this.lblBorrowerId.Name = "lblBorrowerId";
             this.lblBorrowerId.TabIndex = 1;
 
-            this.txtBorrowerId.Location = new Point(20, 42);
-            this.txtBorrowerId.Size = new Size(184, 23);
-            this.txtBorrowerId.Name = "txtBorrowerId";
-            this.txtBorrowerId.TabIndex = 2;
+            this.cmbBorrower.Location = new Point(20, 42);
+            this.cmbBorrower.Size = new Size(450, 23);
+            this.cmbBorrower.DropDownStyle = ComboBoxStyle.DropDown;
+            this.cmbBorrower.DropDownWidth = 480;
+            this.cmbBorrower.AccessibleName = "Search borrowers by ID or full name";
+            this.cmbBorrower.Name = "cmbBorrower";
+            this.cmbBorrower.TabIndex = 2;
 
-            this.btnFind.Location = new Point(220, 38);
-            this.btnFind.Size = new Size(110, 30);
-            this.btnFind.Text = "Find borrower";
-            this.btnFind.BackColor = Color.White;
-            this.btnFind.ForeColor = Color.FromArgb(91, 67, 181);
-            this.btnFind.FlatStyle = FlatStyle.Flat;
-            this.btnFind.UseVisualStyleBackColor = false;
-            this.btnFind.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
-            this.btnFind.Name = "btnFind";
-            this.btnFind.TabIndex = 3;
 
             this.lblBName.Location = new Point(20, 80);
             this.lblBName.AutoSize = true;
@@ -136,16 +127,19 @@ namespace EquipTrack
 
             this.lblAssetTag.Location = new Point(20, 18);
             this.lblAssetTag.AutoSize = true;
-            this.lblAssetTag.Text = "Asset tag";
+            this.lblAssetTag.Text = "Search equipment by asset tag or name";
             this.lblAssetTag.Name = "lblAssetTag";
             this.lblAssetTag.TabIndex = 5;
 
-            this.txtAssetTag.Location = new Point(20, 42);
-            this.txtAssetTag.Size = new Size(184, 23);
-            this.txtAssetTag.Name = "txtAssetTag";
-            this.txtAssetTag.TabIndex = 6;
+            this.cmbEquipment.Location = new Point(20, 42);
+            this.cmbEquipment.Size = new Size(450, 23);
+            this.cmbEquipment.DropDownStyle = ComboBoxStyle.DropDown;
+            this.cmbEquipment.DropDownWidth = 480;
+            this.cmbEquipment.AccessibleName = "Search equipment by asset tag or name";
+            this.cmbEquipment.Name = "cmbEquipment";
+            this.cmbEquipment.TabIndex = 6;
 
-            this.btnAddItem.Location = new Point(220, 38);
+            this.btnAddItem.Location = new Point(220, 75);
             this.btnAddItem.Size = new Size(110, 30);
             this.btnAddItem.Text = "Add equipment";
             this.btnAddItem.BackColor = Color.White;
@@ -363,8 +357,7 @@ namespace EquipTrack
             this.pnlBorrower.Size = new Size(501, 116);
             this.Controls.Add(this.pnlBorrower);
             this.pnlBorrower.Controls.Add(this.lblBorrowerId);
-            this.pnlBorrower.Controls.Add(this.txtBorrowerId);
-            this.pnlBorrower.Controls.Add(this.btnFind);
+            this.pnlBorrower.Controls.Add(this.cmbBorrower);
             this.pnlBorrower.Controls.Add(this.lblBName);
             this.pnlEquipment.Name = "pnlEquipment";
             this.pnlEquipment.BackColor = Color.White;
@@ -372,7 +365,7 @@ namespace EquipTrack
             this.pnlEquipment.Size = new Size(501, 116);
             this.Controls.Add(this.pnlEquipment);
             this.pnlEquipment.Controls.Add(this.lblAssetTag);
-            this.pnlEquipment.Controls.Add(this.txtAssetTag);
+            this.pnlEquipment.Controls.Add(this.cmbEquipment);
             this.pnlEquipment.Controls.Add(this.btnAddItem);
             this.pnlCheckoutDetails.Name = "pnlCheckoutDetails";
             this.pnlCheckoutDetails.BackColor = Color.White;
@@ -388,7 +381,7 @@ namespace EquipTrack
 
             this.lblReservation.Location = new Point(476, 18);
             this.lblReservation.AutoSize = true;
-            this.lblReservation.Text = "Approved reservation (or walk-in)";
+            this.lblReservation.Text = "Confirmed reservation (or walk-in)";
             this.lblReservation.Name = "lblReservation";
             this.pnlCheckoutDetails.Controls.Add(this.lblReservation);
 
@@ -398,7 +391,7 @@ namespace EquipTrack
             this.cmbReservation.DropDownStyle = ComboBoxStyle.DropDownList;
             this.pnlCheckoutDetails.Controls.Add(this.cmbReservation);
 
-            this.btnRemoveItem.Location = new Point(340, 38);
+            this.btnRemoveItem.Location = new Point(340, 75);
             this.btnRemoveItem.Size = new Size(130, 30);
             this.btnRemoveItem.Text = "Remove selected";
             this.btnRemoveItem.BackColor = Color.White;
@@ -412,7 +405,7 @@ namespace EquipTrack
 
             this.lblItemHint.Location = new Point(20, 80);
             this.lblItemHint.AutoSize = true;
-            this.lblItemHint.Text = "Add each item by asset tag.";
+            this.lblItemHint.Text = "Select an item to add.";
             this.lblItemHint.Name = "lblItemHint";
             this.pnlEquipment.Controls.Add(this.lblItemHint);
 
@@ -431,7 +424,7 @@ namespace EquipTrack
             this.pnlItems.Name = "pnlItems";
             this.pnlItems.BackColor = Color.White;
             this.pnlItems.Location = new Point(236, 372);
-            this.pnlItems.Size = new Size(1018, 380);
+            this.pnlItems.Size = new Size(1018, 146);
             this.Controls.Add(this.pnlItems);
 
             this.lblItems.Location = new Point(20, 14);
@@ -466,7 +459,7 @@ namespace EquipTrack
             this.colAccessories.SortMode = DataGridViewColumnSortMode.NotSortable;
 
             this.dgvItems.Location = new Point(20, 40);
-            this.dgvItems.Size = new Size(978, 320);
+            this.dgvItems.Size = new Size(978, 94);
             this.dgvItems.Name = "dgvItems";
             this.dgvItems.AllowUserToAddRows = false;
             this.dgvItems.AllowUserToDeleteRows = false;

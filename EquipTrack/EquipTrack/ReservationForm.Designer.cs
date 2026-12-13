@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -18,6 +18,8 @@ namespace EquipTrack
         private Label lblNotes;
         private TextBox txtNotes;
         private Button btnSubmit;
+        private Button btnClear;
+        private ComboBox cmbStatus;
         private DataGridView grid;
         private Label lblRequests;
 
@@ -39,8 +41,8 @@ namespace EquipTrack
         private ComboBox cmbLocation;
         private Label lblQuantity;
         private NumericUpDown numQuantity;
-        private Button btnApprove;
-        private Button btnDecline;
+        private Button btnEdit;
+        private Button btnCheckout;
         private Button btnCancelReservation;
 
         private void InitializeComponent()
@@ -52,8 +54,8 @@ namespace EquipTrack
             this.cmbLocation = new ComboBox();
             this.lblQuantity = new Label();
             this.numQuantity = new NumericUpDown();
-            this.btnApprove = new Button();
-            this.btnDecline = new Button();
+            this.btnEdit = new Button();
+            this.btnCheckout = new Button();
             this.btnCancelReservation = new Button();
             this.lblTitle = new Label();
             this.lblBorrower = new Label();
@@ -67,6 +69,8 @@ namespace EquipTrack
             this.lblNotes = new Label();
             this.txtNotes = new TextBox();
             this.btnSubmit = new Button();
+            this.btnClear = new Button();
+            this.cmbStatus = new ComboBox();
             this.grid = new DataGridView();
             this.lblRequests = new Label();
             var headerStyle = new DataGridViewCellStyle();
@@ -97,7 +101,7 @@ namespace EquipTrack
 
             this.lblTitle.Location = new Point(236, 24);
             this.lblTitle.AutoSize = true;
-            this.lblTitle.Text = "Reservation Requests";
+            this.lblTitle.Text = "Reservation Management";
             this.lblTitle.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
             this.lblTitle.ForeColor = Color.FromArgb(32, 37, 54);
             this.lblTitle.Name = "lblTitle";
@@ -164,9 +168,23 @@ namespace EquipTrack
             this.txtNotes.Name = "txtNotes";
             this.txtNotes.TabIndex = 10;
 
-            this.btnSubmit.Location = new Point(868, 148);
-            this.btnSubmit.Size = new Size(130, 30);
-            this.btnSubmit.Text = "Submit request";
+            this.txtNotes.MaxLength = 1000;
+            this.btnClear.Name = "btnClear";
+            this.btnClear.Text = "Clear";
+            this.btnClear.Location = new Point(656, 148);
+            this.btnClear.Size = new Size(120, 30);
+            this.btnClear.FlatStyle = FlatStyle.Flat;
+            this.btnClear.ForeColor = Color.FromArgb(71, 85, 105);
+            this.pnlRequest.Controls.Add(this.btnClear);
+            this.cmbStatus.Name = "cmbStatus";
+            this.cmbStatus.AccessibleName = "Filter by reservation status";
+            this.cmbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.cmbStatus.Location = new Point(435, 283);
+            this.cmbStatus.Size = new Size(190, 24);
+            this.Controls.Add(this.cmbStatus);
+            this.btnSubmit.Location = new Point(786, 148);
+            this.btnSubmit.Size = new Size(212, 30);
+            this.btnSubmit.Text = "Confirm Reservation";
             this.btnSubmit.BackColor = Color.FromArgb(91, 67, 181);
             this.btnSubmit.ForeColor = Color.White;
             this.btnSubmit.FlatStyle = FlatStyle.Flat;
@@ -404,39 +422,39 @@ namespace EquipTrack
             this.pnlRequest.Controls.Add(this.numQuantity);
 
 
-            this.btnApprove.Location = new Point(924, 280);
-            this.btnApprove.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnApprove.Size = new Size(110, 30);
-            this.btnApprove.Text = "Approve";
-            this.btnApprove.BackColor = ColorTranslator.FromHtml("#065F46");
-            this.btnApprove.ForeColor = Color.White;
-            this.btnApprove.FlatStyle = FlatStyle.Flat;
-            this.btnApprove.UseVisualStyleBackColor = false;
-            this.btnApprove.Cursor = Cursors.Hand;
-            this.btnApprove.Name = "btnApprove";
-            this.btnApprove.FlatAppearance.BorderSize = 0;
-            this.btnApprove.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.Controls.Add(this.btnApprove);
+            this.btnEdit.Location = new Point(650, 280);
+            this.btnEdit.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnEdit.Size = new Size(192, 30);
+            this.btnEdit.Text = "Edit Reservation";
+            this.btnEdit.BackColor = ColorTranslator.FromHtml("#065F46");
+            this.btnEdit.ForeColor = Color.White;
+            this.btnEdit.FlatStyle = FlatStyle.Flat;
+            this.btnEdit.UseVisualStyleBackColor = false;
+            this.btnEdit.Cursor = Cursors.Hand;
+            this.btnEdit.Name = "btnEdit";
+            this.btnEdit.FlatAppearance.BorderSize = 0;
+            this.btnEdit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.Controls.Add(this.btnEdit);
 
-            this.btnDecline.Location = new Point(1034, 280);
-            this.btnDecline.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnDecline.Size = new Size(110, 30);
-            this.btnDecline.Text = "Decline";
-            this.btnDecline.BackColor = ColorTranslator.FromHtml("#991B1B");
-            this.btnDecline.ForeColor = Color.White;
-            this.btnDecline.FlatStyle = FlatStyle.Flat;
-            this.btnDecline.UseVisualStyleBackColor = false;
-            this.btnDecline.Cursor = Cursors.Hand;
-            this.btnDecline.Name = "btnDecline";
-            this.btnDecline.FlatAppearance.BorderSize = 0;
-            this.btnDecline.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.Controls.Add(this.btnDecline);
+            this.btnCheckout.Location = new Point(842, 280);
+            this.btnCheckout.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnCheckout.Size = new Size(192, 30);
+            this.btnCheckout.Text = "Proceed to Checkout";
+            this.btnCheckout.BackColor = ColorTranslator.FromHtml("#5B43B5");
+            this.btnCheckout.ForeColor = Color.White;
+            this.btnCheckout.FlatStyle = FlatStyle.Flat;
+            this.btnCheckout.UseVisualStyleBackColor = false;
+            this.btnCheckout.Cursor = Cursors.Hand;
+            this.btnCheckout.Name = "btnCheckout";
+            this.btnCheckout.FlatAppearance.BorderSize = 0;
+            this.btnCheckout.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.Controls.Add(this.btnCheckout);
 
-            this.btnCancelReservation.Location = new Point(1144, 280);
+            this.btnCancelReservation.Location = new Point(1062, 280);
             this.btnCancelReservation.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnCancelReservation.Size = new Size(110, 30);
-            this.btnCancelReservation.Text = "Cancel";
-            this.btnCancelReservation.BackColor = ColorTranslator.FromHtml("#475569");
+            this.btnCancelReservation.Size = new Size(192, 30);
+            this.btnCancelReservation.Text = "Cancel Reservation";
+            this.btnCancelReservation.BackColor = ColorTranslator.FromHtml("#991B1B");
             this.btnCancelReservation.ForeColor = Color.White;
             this.btnCancelReservation.FlatStyle = FlatStyle.Flat;
             this.btnCancelReservation.UseVisualStyleBackColor = false;
@@ -449,7 +467,7 @@ namespace EquipTrack
 
             this.lblRequests.Location = new Point(236, 283);
             this.lblRequests.AutoSize = true;
-            this.lblRequests.Text = "Requests";
+            this.lblRequests.Text = "Reservation Records";
             this.lblRequests.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             this.lblRequests.Name = "lblRequests";
             this.Controls.Add(this.lblRequests);

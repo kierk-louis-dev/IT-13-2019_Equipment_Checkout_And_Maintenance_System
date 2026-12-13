@@ -19,28 +19,28 @@ namespace EquipTrack
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            PrepareData();
+            PrepareData(ShowWarning);
             RunDataCommand(args);
             Application.Run(new LoginForm());
         }
 
-        private static void PrepareData()
+        internal static void PrepareData(Action<string, string> warn)
         {
             try
             {
                 RepositoryFactory.Initialize();
                 if (RepositoryFactory.StartupWarning != null)
-                    ShowWarning(RepositoryFactory.StartupWarning, "Database warning");
+                    warn(RepositoryFactory.StartupWarning, "Database warning");
 
                 // Only relevant when the XML file is the data source.
                 if (!RepositoryFactory.IsUsingSql && !string.IsNullOrWhiteSpace(InMemoryStore.StartupLoadError))
-                    ShowWarning(InMemoryStore.StartupLoadError, "Saved data warning");
+                    warn(InMemoryStore.StartupLoadError, "Saved data warning");
 
                 DatabaseSeeder.Seed();
             }
             catch (Exception ex)
             {
-                ShowWarning("The default accounts could not be prepared. " + ex.Message, "Startup warning");
+                warn("The default accounts could not be prepared. " + ex.Message, "Startup warning");
             }
         }
 

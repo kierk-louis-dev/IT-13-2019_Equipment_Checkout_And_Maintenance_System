@@ -7,6 +7,8 @@ namespace EquipTrack.Models
     {
         public int ReturnRecordId { get; set; }
         public int CheckoutId { get; set; }
+        public int? ReceivedByUserId { get; set; }
+        public string ReceiptText { get; set; }
         public DateTime ReturnedAt { get; set; } = DateTime.Now;
         public EquipmentCondition ReturnedCondition { get; set; }
         public string IssueType { get; set; }

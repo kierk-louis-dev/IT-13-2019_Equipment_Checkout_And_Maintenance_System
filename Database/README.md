@@ -2,10 +2,27 @@
 
 Requires SQL Server 2016 or later (Express, Developer, or LocalDB).
 
+## Borrower standing and checkout workflows
+
+For an existing installation, close the app and back up the database and run these commands from the project root. The full setup scripts already include both updates. WorkflowUpgrade.sql preserves old assessments as unit zero, allows several receipts per checkout, and adds repair quantities and the reminder interval.
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\BorrowerStanding.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\WorkflowUpgrade.sql
+```
+
+Run `Database\Backup-Local.ps1` from PowerShell to make a copy-only database backup with checksums and verify it using RESTORE VERIFYONLY. The file stays in %LOCALAPPDATA%\EquipTrack\Backups. Keep these files private. They include personal records and credential hashes. Copy photo files separately because the database stores paths. For a clean submission use the seed script EquipTrack_Backup.sql.
+
+## Updating return receipts
+
+Close EquipTrack before upgrading an existing database. Run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\ReturnReceipts.sql` from the project root or open that file in SQL Server Management Studio. Both full setup scripts already include the update.
+
+The migration adds two nullable fields to `ReturnRecord`. The foreign key `ReceivedByUserId` identifies the signed-in receiver. `ReceiptText` preserves the original return details for reprints. Older rows remain unchanged. Photos still use the existing local file path, so retain the photo files when moving the database.
+
 ## 1. Create the database
 
 The scripts create a database named `EquipTrack` if it does not exist, then add any missing tables and seed data.
-They never drop or delete anything. They also do not alter a table that already exists with a different shape.
+For an existing installation, close older copies of EquipTrack and run `ConfirmReservations.sql` before using the updated app. It updates the status constraint and default, converts Approved to Confirmed and preserves pending requests for review. Both full setup scripts include this migration.
 
 **LocalDB (matches the default connection string)**, from the repository root:
 

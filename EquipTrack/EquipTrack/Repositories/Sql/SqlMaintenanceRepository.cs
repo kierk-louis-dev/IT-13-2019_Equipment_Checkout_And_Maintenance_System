@@ -7,7 +7,7 @@ namespace EquipTrack.Repositories
     public sealed class SqlMaintenanceRepository : SqlRepository<MaintenanceRequest>, IMaintenanceRepository
     {
         protected override string SelectSql =>
-            "SELECT MaintenanceRequestId, EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, Vendor " +
+            "SELECT MaintenanceRequestId, EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, AffectedUnits, Vendor " +
             "FROM dbo.MaintenanceRequest";
 
         protected override string IdColumn => "MaintenanceRequestId";
@@ -27,6 +27,7 @@ namespace EquipTrack.Repositories
                 Status = reader.Enum<MaintenanceStatus>("Status"),
                 EquipmentStatusBeforeMaintenance = StatusOrNull(reader),
                 ReportedAt = reader.Date("ReportedAt"),
+                AffectedUnits = reader.IntOrNull("AffectedUnits"),
                 Vendor = reader.Text("Vendor")
             };
         }
@@ -40,15 +41,15 @@ namespace EquipTrack.Repositories
         public override void Add(MaintenanceRequest item)
         {
             item.MaintenanceRequestId = SqlDb.Insert(
-                "INSERT INTO dbo.MaintenanceRequest (EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, Vendor) " +
-                "OUTPUT INSERTED.MaintenanceRequestId VALUES (@EquipmentId, @IssueDescription, @AssignedTechnician, @ScheduledDate, @CompletedDate, @Cost, @WorkPerformed, @Status, @EquipmentStatusBeforeMaintenance, @ReportedAt, @Vendor)",
+                "INSERT INTO dbo.MaintenanceRequest (EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, AffectedUnits, Vendor) " +
+                "OUTPUT INSERTED.MaintenanceRequestId VALUES (@EquipmentId, @IssueDescription, @AssignedTechnician, @ScheduledDate, @CompletedDate, @Cost, @WorkPerformed, @Status, @EquipmentStatusBeforeMaintenance, @ReportedAt, @Units, @Vendor)",
                 Parameters(item));
         }
 
         public override void Update(MaintenanceRequest item)
         {
             ExecuteUpdate(
-                "UPDATE dbo.MaintenanceRequest SET EquipmentId = @EquipmentId, IssueDescription = @IssueDescription, AssignedTechnician = @AssignedTechnician, ScheduledDate = @ScheduledDate, CompletedDate = @CompletedDate, Cost = @Cost, WorkPerformed = @WorkPerformed, Status = @Status, EquipmentStatusBeforeMaintenance = @EquipmentStatusBeforeMaintenance, ReportedAt = @ReportedAt, Vendor = @Vendor " +
+                "UPDATE dbo.MaintenanceRequest SET EquipmentId = @EquipmentId, IssueDescription = @IssueDescription, AssignedTechnician = @AssignedTechnician, ScheduledDate = @ScheduledDate, CompletedDate = @CompletedDate, Cost = @Cost, WorkPerformed = @WorkPerformed, Status = @Status, EquipmentStatusBeforeMaintenance = @EquipmentStatusBeforeMaintenance, ReportedAt = @ReportedAt, AffectedUnits = @Units, Vendor = @Vendor " +
                 "WHERE MaintenanceRequestId = @MaintenanceRequestId",
                 Parameters(item));
         }
@@ -68,6 +69,7 @@ namespace EquipTrack.Repositories
                 SqlDb.P("@Status", item.Status.ToString()),
                 SqlDb.P("@EquipmentStatusBeforeMaintenance", item.EquipmentStatusBeforeMaintenance?.ToString()),
                 SqlDb.P("@ReportedAt", item.ReportedAt),
+                SqlDb.P("@Units", item.AffectedUnits),
                 SqlDb.P("@Vendor", item.Vendor)
             };
         }

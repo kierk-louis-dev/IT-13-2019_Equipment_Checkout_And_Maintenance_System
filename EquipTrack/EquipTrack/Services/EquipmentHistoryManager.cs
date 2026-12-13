@@ -22,6 +22,19 @@ namespace EquipTrack.Services
             });
         }
 
+        internal static string BorrowerLabel(int id)
+        {
+            Borrower borrower = RepositoryFactory.Borrowers.GetById(id);
+            return borrower == null ? "Borrower #" + id : borrower.BorrowerCode + " " + borrower.FullName;
+        }
+
+        internal static string Describe(Reservation entry)
+        {
+            return entry == null ? "" : string.Format("#{0} {1}, {2}, asset #{3}, {4} unit(s), {5:yyyy-MM-dd} to {6:yyyy-MM-dd}",
+                entry.ReservationId, entry.Status, BorrowerLabel(entry.BorrowerId), entry.EquipmentId,
+                entry.Quantity, entry.PickupDate, entry.ReturnDate);
+        }
+
         public static IList<EquipmentHistory> GetByEquipment(int equipmentId)
         {
             return RepositoryFactory.EquipmentHistory.GetByEquipment(equipmentId);

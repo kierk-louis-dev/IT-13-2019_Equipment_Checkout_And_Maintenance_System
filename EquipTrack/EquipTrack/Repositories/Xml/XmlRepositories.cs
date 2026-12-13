@@ -64,6 +64,19 @@ namespace EquipTrack.Repositories
     {
         public XmlBorrowerRepository() : base(() => InMemoryStore.Borrowers, x => x.BorrowerId, (x, id) => x.BorrowerId = id) { }
 
+        public void ChangeStanding(Borrower borrower, int userId, DateTime changedAt, string reason)
+        {
+            string entry = string.Format("{0:yyyy-MM-dd HH:mm} {1} by {2}: {3}", changedAt,
+                borrower.IsEligible ? "Reinstated" : "Suspended", Services.ServiceGuard.UserName(userId), reason);
+            borrower.SuspensionReason = (entry + Environment.NewLine + borrower.SuspensionReason).TrimEnd();
+            Update(borrower);
+        }
+
+        public System.Collections.Generic.IList<string> StandingHistory(Borrower borrower)
+        {
+            return (borrower.SuspensionReason ?? "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
         public Borrower FindByCode(string borrowerCode)
         {
             return GetAll().FirstOrDefault(x => string.Equals(x.BorrowerCode, borrowerCode, StringComparison.OrdinalIgnoreCase));
@@ -95,7 +108,7 @@ namespace EquipTrack.Repositories
 
         public IList<Checkout> GetActive()
         {
-            return GetAll().Where(x => !x.ActualReturnDate.HasValue).ToList();
+            return ActiveLoans.Remaining(GetAll().Where(x => !x.ActualReturnDate.HasValue).ToList(), InMemoryStore.ReturnRecords);
         }
 
         public override void Add(Checkout item)

@@ -23,10 +23,15 @@ namespace EquipTrack
             AcceptButton = btnSignIn;
         }
 
-        internal void ReturnToLogin()
+        internal void ClearCredentials()
         {
             txtUsername.Clear();
             txtPassword.Clear();
+        }
+
+        internal void ReturnToLogin()
+        {
+            ClearCredentials();
             Show();
             Activate();
             txtUsername.Focus();
@@ -75,13 +80,7 @@ namespace EquipTrack
             }
 
             Session.SignIn(user);
-            var dashboard = new DashboardForm();
-            dashboard.FormClosed += (s, args) =>
-            {
-                if (!FormNavigation.IsLoggingOut)
-                    Close();
-            };
-            dashboard.Show();
+            FormNavigation.ShowDashboard();
             Hide();
         }
     }

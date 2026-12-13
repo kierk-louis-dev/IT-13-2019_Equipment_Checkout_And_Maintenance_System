@@ -117,14 +117,16 @@ namespace EquipTrack.Repositories
             {
                 using (SqlConnection connection = SqlConnectionFactory.Open())
                 using (var command = new SqlCommand(
-                    "SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND name IN (N'Users', N'Borrowers', " +
-                    "N'Equipment', N'EquipmentCategory', N'Location', N'Reservation', N'Checkout', N'CheckoutItem', " +
+                    "SELECT COUNT(*) FROM sys.tables WHERE COL_LENGTH('dbo.ReturnItemAssessment', 'UnitNumber') IS NOT NULL " +
+                    "AND COL_LENGTH('dbo.MaintenanceRequest', 'AffectedUnits') IS NOT NULL AND COL_LENGTH('dbo.Policy', 'ReminderIntervalDays') IS NOT NULL " +
+                    "AND schema_id = SCHEMA_ID(N'dbo') AND name IN (N'Users', N'Borrowers', " +
+                    "N'BorrowerStandingEvent', N'Equipment', N'EquipmentCategory', N'Location', N'Reservation', N'Checkout', N'CheckoutItem', " +
                     "N'ReturnRecord', N'ReturnItemAssessment', N'ConditionReport', N'DamageReport', N'ReminderRecord', " +
                     "N'MaintenanceRequest', N'MaintenanceRecord', N'EquipmentHistory', N'Policy')", connection))
                 {
-                    return (int)command.ExecuteScalar() == 17
+                    return (int)command.ExecuteScalar() == 18
                         ? null
-                        : "Some tables are missing. Run Database\\EquipTrack.sql (see Database\\README.md).";
+                        : "The SQL schema needs an update. Run Database\\EquipTrack.sql (see Database\\README.md).";
                 }
             }
             catch (Exception ex)

@@ -31,7 +31,7 @@ namespace EquipTrack.Services
         }
 
         public IList<EquipmentAvailability> Search(int? categoryId, int? locationId, DateTime from, DateTime to,
-            int quantity, bool includeUnavailable)
+            int quantity, bool includeUnavailable, int excludeReservationId = 0)
         {
             var results = new List<EquipmentAvailability>();
             if (to.Date < from.Date)
@@ -54,28 +54,15 @@ namespace EquipTrack.Services
                     continue;
 
                 string reason;
-                int free = commitments.FreeUnits(equipment, from, to, 0, out reason);
+                int free = commitments.FreeUnits(equipment, from, to, excludeReservationId, out reason);
                 if (free >= quantity || (includeUnavailable && equipment.Quantity >= quantity))
                     results.Add(new EquipmentAvailability { Equipment = equipment, FreeUnits = free, Reason = reason });
             }
             return results.OrderBy(item => item.Equipment.Name).ToList();
         }
 
-        /// <summary>
-        /// Saves a new pending request. canWaitlist is true when the only problem is that the item is booked.
-        /// </summary>
-        public bool Submit(Reservation reservation, out bool canWaitlist, out string error)
-        {
-            return Create(reservation, ReservationStatus.Pending, out canWaitlist, out error);
-        }
-
-        public bool SubmitToWaitlist(Reservation reservation, out string error)
-        {
-            bool unused;
-            return Create(reservation, ReservationStatus.Waitlisted, out unused, out error);
-        }
-
-        private bool Create(Reservation reservation, ReservationStatus status, out bool canWaitlist, out string error)
+        // Only confirmed bookings can be edited. Waitlist promotion follows queue order.
+        public bool Save(Reservation reservation, bool waitlist, out bool canWaitlist, out string error, bool pending = false)
         {
             bool waitlistPossible = false;
             string failure = null;
@@ -87,23 +74,54 @@ namespace EquipTrack.Services
                     if (failure != null)
                         return;
 
-                    if (status == ReservationStatus.Pending)
+                    Reservation existing = null;
+                    if (reservation.ReservationId != 0)
                     {
-                        Equipment equipment = WorkflowData.Equipment.GetById(reservation.EquipmentId);
-                        string reason;
-                        int free = new Commitments().FreeUnits(equipment, reservation.PickupDate, reservation.ReturnDate, 0, out reason);
-                        if (free < reservation.Quantity)
+                        existing = WorkflowData.Reservations.GetById(reservation.ReservationId);
+                        if (existing == null || existing.Status != ReservationStatus.Confirmed || waitlist)
                         {
-                            failure = reason ?? "Not enough units are free for those dates.";
-                            waitlistPossible = true;
+                            failure = "Only confirmed reservations can be edited. Refresh the list and try again.";
                             return;
                         }
                     }
 
-                    reservation.Status = status;
-                    reservation.CreatedAt = DateTime.Now;
+                    var commitments = new Commitments();
+                    failure = CheckCanHold(reservation, commitments);
+                    bool needsNewSlot = existing == null || existing.EquipmentId != reservation.EquipmentId ||
+                        existing.BorrowerId != reservation.BorrowerId || existing.Quantity < reservation.Quantity ||
+                        existing.PickupDate > reservation.PickupDate || existing.ReturnDate < reservation.ReturnDate;
+                    if (failure == null && needsNewSlot && commitments.Reservations.Any(other =>
+                        other.Status == ReservationStatus.Waitlisted && other.EquipmentId == reservation.EquipmentId &&
+                        other.PickupDate.Date <= reservation.ReturnDate.Date && other.ReturnDate.Date >= reservation.PickupDate.Date &&
+                        CheckCanHold(other, commitments) == null))
+                        failure = "A waitlisted borrower is ready for these dates. Process the waitlist first.";
+
+                    if (failure != null && !waitlist)
+                    {
+                        waitlistPossible = existing == null;
+                        return;
+                    }
+                    if (failure == null && waitlist)
+                    {
+                        failure = "Equipment is now available. Confirm the reservation instead.";
+                        return;
+                    }
+
+                    failure = null;
+                    string before = EquipmentHistoryManager.Describe(existing);
+                    reservation.Status = waitlist ? ReservationStatus.Waitlisted :
+                        pending && existing == null ? ReservationStatus.Pending : ReservationStatus.Confirmed;
+                    reservation.CreatedAt = existing?.CreatedAt ?? DateTime.Now;
                     reservation.CheckoutId = null;
-                    WorkflowData.Reservations.Add(reservation);
+                    if (existing == null)
+                        WorkflowData.Reservations.Add(reservation);
+                    else
+                        WorkflowData.Reservations.Update(reservation);
+                    string after = EquipmentHistoryManager.Describe(reservation);
+                    string action = existing == null ? "Reservation created" : "Reservation edited";
+                    EquipmentHistoryManager.Log(reservation.EquipmentId, action, before, after, reservation.Notes);
+                    if (existing != null && existing.EquipmentId != reservation.EquipmentId)
+                        EquipmentHistoryManager.Log(existing.EquipmentId, action, before, after, "Moved to another asset");
                 });
             }
             catch (Exception ex)
@@ -121,8 +139,11 @@ namespace EquipTrack.Services
                 return "Enter the reservation details.";
             if (reservation.ReturnDate.Date < reservation.PickupDate.Date)
                 return "The return date must be on or after the pickup date.";
-            if (reservation.PickupDate.Date < DateTime.Today)
+            if (reservation.PickupDate.Date < DateTime.Today && (reservation.ReservationId == 0 ||
+                WorkflowData.Reservations.GetById(reservation.ReservationId)?.PickupDate.Date != reservation.PickupDate.Date))
                 return "The pickup date cannot be in the past.";
+            if (reservation.ReturnDate.Date < DateTime.Today)
+                return "The reservation has already expired.";
 
             Borrower borrower = WorkflowData.Borrowers.GetById(reservation.BorrowerId);
             if (borrower == null || !borrower.IsActive || !borrower.IsEligible)
@@ -135,7 +156,7 @@ namespace EquipTrack.Services
                 return "Quantity must be between 1 and " + equipment.Quantity + ".";
 
             bool duplicate = WorkflowData.Reservations.GetAll().Any(other =>
-                other.BorrowerId == reservation.BorrowerId && other.EquipmentId == reservation.EquipmentId &&
+                other.ReservationId != reservation.ReservationId && other.BorrowerId == reservation.BorrowerId && other.EquipmentId == reservation.EquipmentId &&
                 IsOpen(other.Status) && other.PickupDate.Date <= reservation.ReturnDate.Date &&
                 other.ReturnDate.Date >= reservation.PickupDate.Date);
             return duplicate ? "This borrower already has a request for this item on overlapping dates." : null;
@@ -143,31 +164,38 @@ namespace EquipTrack.Services
 
         private static bool IsOpen(ReservationStatus status)
         {
-            return status == ReservationStatus.Pending || status == ReservationStatus.Approved ||
+            return status == ReservationStatus.Pending || status == ReservationStatus.Confirmed ||
                 status == ReservationStatus.Waitlisted;
         }
 
-        /// <summary>Approves a pending request, or a waitlisted one that is first in line and whose dates are free.</summary>
-        public bool Approve(int reservationId, out string error)
+        /// <summary>Confirms a pending request, or a waitlisted one that is first in line and whose dates are free.</summary>
+        public bool Confirm(int reservationId, out string error)
         {
-            return ChangeStatus(reservationId, ReservationStatus.Approved, reservation =>
+            return ChangeStatus(reservationId, ReservationStatus.Confirmed, reservation =>
             {
                 if (reservation.Status != ReservationStatus.Pending && reservation.Status != ReservationStatus.Waitlisted)
-                    return "Only pending or waitlisted reservations can be approved.";
+                    return "Only pending or waitlisted reservations can be confirmed.";
 
                 var commitments = new Commitments();
                 string problem = CheckCanHold(reservation, commitments);
                 if (problem != null || reservation.Status == ReservationStatus.Pending)
                     return problem;
 
-                Reservation ahead = commitments.Reservations
+                Reservation ahead = FirstInLine(reservation, commitments);
+                return ahead == null ? null : "Reservation #" + ahead.ReservationId + " is ahead in the waitlist. Confirm or decline it first.";
+            }, out error);
+        }
+
+        private static Reservation FirstInLine(Reservation reservation, Commitments commitments)
+        {
+            return commitments.Reservations
                     .Where(other => other.Status == ReservationStatus.Waitlisted && other.EquipmentId == reservation.EquipmentId &&
-                        other.ReservationId != reservation.ReservationId && other.CreatedAt < reservation.CreatedAt &&
+                        other.ReservationId != reservation.ReservationId && (other.CreatedAt < reservation.CreatedAt ||
+                            (other.CreatedAt == reservation.CreatedAt && other.ReservationId < reservation.ReservationId)) &&
                         other.PickupDate.Date <= reservation.ReturnDate.Date && other.ReturnDate.Date >= reservation.PickupDate.Date)
                     .OrderBy(other => other.CreatedAt)
+                    .ThenBy(other => other.ReservationId)
                     .FirstOrDefault(other => CheckCanHold(other, commitments) == null);
-                return ahead == null ? null : "Reservation #" + ahead.ReservationId + " is ahead in the waitlist. Approve or decline it first.";
-            }, out error);
         }
 
         public bool Decline(int reservationId, out string error)
@@ -180,15 +208,16 @@ namespace EquipTrack.Services
         public bool Cancel(int reservationId, out string error)
         {
             return ChangeStatus(reservationId, ReservationStatus.Cancelled, reservation =>
-                IsOpen(reservation.Status) ? null : "Only pending, approved, or waitlisted reservations can be cancelled.", out error);
+                IsOpen(reservation.Status) ? null : "Only pending, confirmed, or waitlisted reservations can be cancelled.", out error);
         }
 
-        /// <summary>Waitlisted requests that could be approved now.</summary>
+        /// <summary>Waitlisted requests that could be confirmed now.</summary>
         public IList<Reservation> PromotableWaitlist()
         {
             var commitments = new Commitments();
             return commitments.Reservations
-                .Where(item => item.Status == ReservationStatus.Waitlisted && CheckCanHold(item, commitments) == null)
+                .Where(item => item.Status == ReservationStatus.Waitlisted && CheckCanHold(item, commitments) == null &&
+                    FirstInLine(item, commitments) == null)
                 .OrderBy(item => item.CreatedAt)
                 .ToList();
         }
@@ -224,7 +253,10 @@ namespace EquipTrack.Services
                     if (failure != null)
                         return;
 
+                    string before = EquipmentHistoryManager.Describe(reservation);
                     reservation.Status = newStatus;
+                    EquipmentHistoryManager.Log(reservation.EquipmentId, "Reservation " + newStatus, before,
+                        EquipmentHistoryManager.Describe(reservation), "Reservation #" + reservationId);
                     WorkflowData.Reservations.Update(reservation);
                     if (newStatus == ReservationStatus.Cancelled || newStatus == ReservationStatus.Declined)
                         ReleaseLegacyHold(reservation);
@@ -252,11 +284,64 @@ namespace EquipTrack.Services
         }
 
         /// <summary>Everything that can occupy an item, loaded once per operation.</summary>
+        internal static IEnumerable<Equipment> InventoryToday(IEnumerable<Equipment> assets)
+        {
+            var commitments = new Commitments();
+            DateTime today = DateTime.Today;
+            foreach (Equipment asset in assets)
+                foreach (Equipment part in commitments.Split(asset, today))
+                    yield return part;
+        }
+
         private sealed class Commitments
         {
             public readonly IList<Reservation> Reservations = WorkflowData.Reservations.GetAll().ToList();
             private readonly IList<Checkout> activeCheckouts = WorkflowData.Checkouts.GetActive();
             private readonly IList<MaintenanceRequest> maintenance = WorkflowData.Maintenance.GetAll();
+
+            // Physical custody takes priority if an overdue loan conflicts with a booking.
+            public IEnumerable<Equipment> Split(Equipment asset, DateTime day)
+            {
+                if (asset.Status == EquipmentStatus.Retired || asset.Status == EquipmentStatus.Lost)
+                {
+                    yield return asset;
+                    yield break;
+                }
+
+                int issued = activeCheckouts.SelectMany(c => c.Items)
+                    .Where(line => line.EquipmentId == asset.EquipmentId).Sum(line => line.Quantity);
+                issued = Math.Min(issued, asset.Quantity);
+                if (issued > 0)
+                    yield return asset.ForStatus(EquipmentStatus.CheckedOut, issued);
+
+                int remaining = asset.Quantity - issued;
+                if (remaining == 0) yield break;
+                int held = Math.Min(remaining, MaintenanceUnits(asset, day));
+                if (held > 0)
+                {
+                    yield return asset.ForStatus(EquipmentStatus.UnderMaintenance, held);
+                    remaining -= held;
+                    if (remaining == 0) yield break;
+                }
+
+                int free = Math.Min(remaining, FreeUnits(asset, day, day, 0, out _));
+                if (remaining > free)
+                    yield return asset.ForStatus(EquipmentStatus.Reserved, remaining - free);
+                if (free > 0)
+                    yield return asset.ForStatus(EquipmentStatus.Available, free);
+            }
+
+            private int MaintenanceUnits(Equipment asset, DateTime through)
+            {
+                var open = maintenance.Where(order => order.EquipmentId == asset.EquipmentId &&
+                    IsActiveMaintenance(order)).ToList();
+                if (open.Count == 0)
+                    return asset.Status == EquipmentStatus.UnderMaintenance ? asset.Quantity : 0;
+
+                var blocking = open.Where(order => MaintenanceManager.Blocks(order, through)).ToList();
+                if (blocking.Any(order => !order.AffectedUnits.HasValue)) return asset.Quantity;
+                return Math.Min(asset.Quantity, blocking.Sum(order => order.AffectedUnits.Value));
+            }
 
             public int FreeUnits(Equipment equipment, DateTime from, DateTime to, int excludeReservationId, out string reason)
             {
@@ -270,10 +355,8 @@ namespace EquipTrack.Services
                 }
 
                 // Maintenance has no end date, so it blocks from its start onward.
-                var open = maintenance.Where(item => item.EquipmentId == equipment.EquipmentId && IsActiveMaintenance(item)).ToList();
-                bool blocked = open.Any(item => item.Status != MaintenanceStatus.Scheduled || !item.ScheduledDate.HasValue ||
-                    item.ScheduledDate.Value.Date <= DateTime.Today || item.ScheduledDate.Value.Date <= to);
-                if (equipment.Status == EquipmentStatus.UnderMaintenance || blocked)
+                int held = MaintenanceUnits(equipment, to);
+                if (held >= equipment.Quantity)
                 {
                     reason = equipment.Name + " is under or scheduled for maintenance.";
                     return 0;
@@ -283,7 +366,7 @@ namespace EquipTrack.Services
                 foreach (Reservation item in Reservations)
                 {
                     if (item.EquipmentId == equipment.EquipmentId && item.ReservationId != excludeReservationId &&
-                        (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Approved))
+                        (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Confirmed))
                         spans.Add(Tuple.Create(item.PickupDate.Date, item.ReturnDate.Date, item.Quantity,
                             item.Status.ToString().ToLowerInvariant() + " reservation #" + item.ReservationId));
                 }
@@ -303,7 +386,7 @@ namespace EquipTrack.Services
 
                 if (overlapping.Count > 0)
                     reason = equipment.Name + " is held by " + string.Join(", ", overlapping.Select(span => span.Item4)) + ".";
-                return Math.Max(0, equipment.Quantity - peak);
+                return Math.Max(0, equipment.Quantity - held - peak);
             }
         }
     }

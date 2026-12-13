@@ -1,34 +1,47 @@
-# EquipTrack Use Cases
+# EquipTrack use cases
 
-Borrowers are records, not system users. Staff act for them.
+The administrator inherits staff operations. Staff manage borrower profiles and requests.
 
-```mermaid
-flowchart LR
-    Admin[Admin / Equipment Manager]
-    Staff[Staff]
-    Login((Sign in / out))
-    Dash((View dashboard alerts))
-    Search((Search equipment and view history))
-    Borrowers((Register and edit borrowers))
-    Standing((Suspend / reinstate borrower))
-    Reservation((Manage reservations))
-    Checkout((Process checkout))
-    Return((Process return))
-    Maintenance((Manage maintenance))
-    Reports((Run, export, print reports))
-    Equipment((Acquire, edit, transfer, adjust, write off, retire))
-    Lookups((Manage categories and locations))
-    Users((Manage staff accounts))
-    Policy((Edit borrowing policy))
-
-    Staff --> Login & Dash & Search & Borrowers & Standing & Reservation & Checkout & Return & Maintenance & Reports
-    Admin --> Login & Dash & Search & Borrowers & Standing & Reservation & Checkout & Return & Maintenance & Reports
-    Admin --> Equipment & Lookups & Users & Policy
+```plantuml
+@startuml
+left to right direction
+actor Staff
+actor "Admin / Equipment Manager" as Admin
+Admin --|> Staff
+rectangle EquipTrack {
+    (Sign in and out) as Login
+    (View dashboard and alerts) as Dashboard
+    (Search catalog and view history) as Catalog
+    (Manage borrower profiles and standing) as Profiles
+    (Check availability) as Availability
+    (Manage reservations and waitlist) as Review
+    (Issue equipment and slip) as Issue
+    (Record return and assess condition) as Receive
+    (Review damage and overdue loans) as Problems
+    (Manage work orders and service history) as Maintenance
+    (View, print and export reports) as Reports
+    (Manage staff and policies) as Accounts
+    (Manage assets, categories, locations and stock) as Inventory
+}
+Staff -- Login
+Staff -- Dashboard
+Staff -- Catalog
+Staff -- Profiles
+Staff -- Review
+Staff -- Issue
+Staff -- Receive
+Staff -- Problems
+Staff -- Maintenance
+Staff -- Reports
+Admin -- Accounts
+Admin -- Inventory
+Review ..> Availability : <<include>>
+Issue ..> Availability : <<include>>
+@enduml
 ```
-
 | Use case | Main rule |
 | --- | --- |
-| Sign in | Username, password and role must match an active account. |
+| Sign in | An active account and valid credentials are required. The account determines access. |
 | Suspend / reinstate | A reason is required; date and staff member are saved. |
 | Equipment changes | Admin only. A reason is required and the change is logged. |
 | Retire / write off all | Blocked for checked-out or reserved items and items with an open work order. |

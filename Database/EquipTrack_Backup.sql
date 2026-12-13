@@ -88,7 +88,7 @@ CREATE TABLE dbo.Reservation (
     BorrowerId          INT            NOT NULL CONSTRAINT FK_Reservation_Borrowers REFERENCES dbo.Borrowers (BorrowerId),
     PickupDate          DATETIME2(0)   NOT NULL,
     ReturnDate          DATETIME2(0)   NOT NULL,
-    Status              NVARCHAR(20)   NOT NULL CONSTRAINT CK_Reservation_Status CHECK (Status IN (N'Pending', N'Approved', N'Declined', N'Cancelled', N'Waitlisted', N'Fulfilled')),
+    Status              NVARCHAR(20)   NOT NULL CONSTRAINT CK_Reservation_Status CHECK (Status IN (N'Pending', N'Confirmed', N'Declined', N'Cancelled', N'Waitlisted', N'Fulfilled')),
     CreatedAt           DATETIME2(0)   NOT NULL,
     Notes               NVARCHAR(1000) NULL,
     Quantity            INT            NOT NULL CONSTRAINT DF_Reservation_Quantity DEFAULT (1) CONSTRAINT CK_Reservation_Quantity CHECK (Quantity >= 1),
@@ -299,7 +299,119 @@ IF NOT EXISTS (SELECT 1 FROM dbo.MaintenanceRequest)
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Borrowers)
     INSERT INTO dbo.Borrowers (BorrowerCode, FullName, DepartmentOrClass, ContactNumber, BorrowingLimit, IsEligible, SuspensionReason, SuspendedAt) VALUES
-    (N'BRW-1001', N'Jamie Rivera',  N'IT-13',         N'0917-555-0101', 3, 1, NULL, NULL),
-    (N'BRW-1002', N'Morgan Santos', N'Media Studies', N'0917-555-0102', 2, 1, NULL, NULL),
-    (N'BRW-1003', N'Lee Garcia',    N'IT-12',         N'0917-555-0103', 2, 0, N'Unresolved damage report', SYSDATETIME());
+    (N'BRW-1001', N'Jamie Rivera',  N'Department of Computing Education (DCE)',         N'0917-555-0101', 3, 1, NULL, NULL),
+    (N'BRW-1002', N'Morgan Santos', N'Department of Arts and Sciences Education (DASE)', N'0917-555-0102', 2, 1, NULL, NULL),
+    (N'BRW-1003', N'Lee Garcia',    N'Department of Computing Education (DCE)',         N'0917-555-0103', 2, 0, N'Unresolved damage report', SYSDATETIME());
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+-- Only translate known sample records. Other legacy values remain until edited.
+UPDATE b SET DepartmentOrClass = m.Department
+FROM dbo.Borrowers b
+JOIN (VALUES
+    (N'BRW-1001', N'IT-13', N'Department of Computing Education (DCE)'),
+    (N'BRW-1002', N'Media Studies', N'Department of Arts and Sciences Education (DASE)'),
+    (N'BRW-1003', N'IT-12', N'Department of Computing Education (DCE)')
+) m(Code, Legacy, Department)
+ON b.BorrowerCode = m.Code AND b.DepartmentOrClass = m.Legacy;
+
+IF OBJECT_ID(N'dbo.CK_Borrowers_Department', N'C') IS NULL
+    ALTER TABLE dbo.Borrowers WITH NOCHECK ADD CONSTRAINT CK_Borrowers_Department
+    CHECK (DepartmentOrClass IS NOT NULL AND DepartmentOrClass IN (
+        N'Department of Accounting Education (DAE)',
+        N'Department of Arts and Sciences Education (DASE)',
+        N'Department of Business Administration Education (DBAE)',
+        N'Department of Criminal Justice Education (DCJE)',
+        N'Department of Engineering Education (DEE)',
+        N'Department of Hospitality Education (DHE)',
+        N'Department of Teacher Education (DTE)',
+        N'Department of Computing Education (DCE)',
+        N'Graduate School (GS)'
+    ));
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Borrowers WHERE DepartmentOrClass IS NULL OR DepartmentOrClass NOT IN (
+        N'Department of Accounting Education (DAE)',
+        N'Department of Arts and Sciences Education (DASE)',
+        N'Department of Business Administration Education (DBAE)',
+        N'Department of Criminal Justice Education (DCJE)',
+        N'Department of Engineering Education (DEE)',
+        N'Department of Hospitality Education (DHE)',
+        N'Department of Teacher Education (DTE)',
+        N'Department of Computing Education (DCE)',
+        N'Graduate School (GS)'
+))
+    ALTER TABLE dbo.Borrowers WITH CHECK CHECK CONSTRAINT CK_Borrowers_Department;
+
+COMMIT;
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF OBJECT_ID(N'dbo.CK_Reservation_Status', N'C') IS NOT NULL
+    ALTER TABLE dbo.Reservation DROP CONSTRAINT CK_Reservation_Status;
+
+-- Preserve requests awaiting a decision and all terminal records.
+UPDATE dbo.Reservation SET Status = N'Confirmed' WHERE Status = N'Approved';
+ALTER TABLE dbo.Reservation WITH CHECK ADD CONSTRAINT CK_Reservation_Status
+    CHECK (Status IN (N'Pending', N'Confirmed', N'Declined', N'Cancelled', N'Waitlisted', N'Fulfilled'));
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Reservation')
+               AND name = N'Status' AND default_object_id <> 0)
+    ALTER TABLE dbo.Reservation ADD CONSTRAINT DF_Reservation_Status DEFAULT N'Confirmed' FOR Status;
+COMMIT;
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+-- Leave older returns unattributed. The issuing user may be a different person.
+IF COL_LENGTH('dbo.ReturnRecord', 'ReceivedByUserId') IS NULL
+    ALTER TABLE dbo.ReturnRecord ADD ReceivedByUserId INT NULL
+        CONSTRAINT FK_ReturnRecord_ReceivedBy REFERENCES dbo.Users(UserId);
+IF COL_LENGTH('dbo.ReturnRecord', 'ReceiptText') IS NULL
+    ALTER TABLE dbo.ReturnRecord ADD ReceiptText NVARCHAR(MAX) NULL;
+COMMIT;
+GO
+USE EquipTrack;
+GO
+-- Existing SuspensionReason values remain intact as the historical log before this upgrade.
+IF OBJECT_ID(N'dbo.BorrowerStandingEvent', N'U') IS NULL
+CREATE TABLE dbo.BorrowerStandingEvent (
+    EventId INT IDENTITY(1,1) PRIMARY KEY,
+    BorrowerId INT NOT NULL REFERENCES dbo.Borrowers(BorrowerId),
+    ChangedBy INT NOT NULL REFERENCES dbo.Users(UserId),
+    ChangedAt DATETIME2 NOT NULL,
+    Eligible BIT NOT NULL,
+    Reason NVARCHAR(MAX) NOT NULL,
+    INDEX IX_Standing_Borrower (BorrowerId, EventId)
+);
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF COL_LENGTH('dbo.Policy','ReminderIntervalDays') IS NULL
+    ALTER TABLE dbo.Policy ADD ReminderIntervalDays INT NOT NULL DEFAULT(1) CHECK (ReminderIntervalDays BETWEEN 1 AND 365);
+IF COL_LENGTH('dbo.MaintenanceRequest','AffectedUnits') IS NULL
+    ALTER TABLE dbo.MaintenanceRequest ADD AffectedUnits INT NULL CHECK (AffectedUnits > 0);
+IF COL_LENGTH('dbo.ReturnItemAssessment','UnitNumber') IS NULL
+BEGIN
+    ALTER TABLE dbo.ReturnItemAssessment ADD UnitNumber INT NOT NULL DEFAULT(0) CHECK (UnitNumber >= 0);
+    ALTER TABLE dbo.ReturnItemAssessment DROP CONSTRAINT UQ_Assessment;
+    EXEC(N'ALTER TABLE dbo.ReturnItemAssessment ADD CONSTRAINT UQ_Assessment UNIQUE(ReturnRecordId,EquipmentId,UnitNumber)');
+END;
+IF OBJECT_ID(N'dbo.UQ_ReturnRecord_Checkout', N'UQ') IS NOT NULL
+BEGIN
+    ALTER TABLE dbo.ReturnRecord DROP CONSTRAINT UQ_ReturnRecord_Checkout;
+    CREATE INDEX IX_ReturnRecord_Checkout ON dbo.ReturnRecord(CheckoutId);
+END;
+COMMIT;
 GO

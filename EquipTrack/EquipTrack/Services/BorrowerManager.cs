@@ -9,6 +9,19 @@ namespace EquipTrack.Services
 {
     public sealed class BorrowerManager
     {
+        public static IReadOnlyList<string> Departments { get; } = Array.AsReadOnly(new[]
+        {
+            "Department of Accounting Education (DAE)",
+            "Department of Arts and Sciences Education (DASE)",
+            "Department of Business Administration Education (DBAE)",
+            "Department of Criminal Justice Education (DCJE)",
+            "Department of Engineering Education (DEE)",
+            "Department of Hospitality Education (DHE)",
+            "Department of Teacher Education (DTE)",
+            "Department of Computing Education (DCE)",
+            "Graduate School (GS)"
+        });
+
         public IList<Borrower> GetAll()
         {
             return RepositoryFactory.Borrowers.GetAll();
@@ -107,6 +120,8 @@ namespace EquipTrack.Services
             if (edited == null || string.IsNullOrWhiteSpace(edited.BorrowerCode) ||
                 string.IsNullOrWhiteSpace(edited.FullName) || string.IsNullOrWhiteSpace(edited.DepartmentOrClass))
                 error = "Borrower ID, full name, and department/class are required.";
+            else if (!Departments.Contains(edited.DepartmentOrClass))
+                error = "Select a department from the list.";
             else if (!TryNormalizeName(edited.FullName, out normalizedName))
                 error = "Enter the full name as: Last name, First name, Middle name (example: Dela Cruz, Juan, Santos).";
             else if (edited.BorrowingLimit < 1)
@@ -155,10 +170,11 @@ namespace EquipTrack.Services
             return ChangeEligibility(borrowerId, true, reason, out error);
         }
 
-        /// <summary>
-        /// SuspensionReason keeps the whole log, newest line first, so nothing is lost on reinstatement.
-        /// SuspendedAt and SuspendedByUserId describe the current suspension only.
-        /// </summary>
+        public IList<string> StandingHistory(Borrower borrower)
+        {
+            return RepositoryFactory.Borrowers.StandingHistory(borrower);
+        }
+
         private bool ChangeEligibility(int borrowerId, bool eligible, string reason, out string error)
         {
             error = null;
@@ -173,15 +189,11 @@ namespace EquipTrack.Services
                 return false;
 
             DateTime now = DateTime.Now;
-            string entry = string.Format("{0:yyyy-MM-dd HH:mm} {1} by {2}: {3}", now,
-                eligible ? "Reinstated" : "Suspended", ServiceGuard.UserName(Session.CurrentUserId),
-                reason.Trim().Replace("\r", " ").Replace("\n", " "));
-            borrower.SuspensionReason = string.IsNullOrWhiteSpace(borrower.SuspensionReason)
-                ? entry : entry + Environment.NewLine + borrower.SuspensionReason;
             borrower.IsEligible = eligible;
             borrower.SuspendedAt = eligible ? (DateTime?)null : now;
             borrower.SuspendedByUserId = eligible ? (int?)null : Session.CurrentUserId;
-            return ServiceGuard.Save(() => RepositoryFactory.Borrowers.Update(borrower), "The change", out error);
+            return ServiceGuard.Save(() => RepositoryFactory.Borrowers.ChangeStanding(borrower, Session.CurrentUserId, now,
+                reason.Trim().Replace("\r", " ").Replace("\n", " ")), "The change", out error);
         }
 
         public IList<Checkout> CheckoutHistory(int borrowerId)
@@ -200,7 +212,7 @@ namespace EquipTrack.Services
         public IList<Reservation> ActiveReservations(int borrowerId)
         {
             return RepositoryFactory.Reservations.GetAll().Where(item => item.BorrowerId == borrowerId &&
-                (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Approved ||
+                (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Confirmed ||
                  item.Status == ReservationStatus.Waitlisted)).OrderBy(item => item.PickupDate).ToList();
         }
     }

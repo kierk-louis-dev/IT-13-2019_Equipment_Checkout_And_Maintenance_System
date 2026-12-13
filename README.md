@@ -2,12 +2,18 @@
 
 A Windows Forms application for tracking shared equipment, borrowers, reservations, checkouts, returns and maintenance.
 
+## Existing installations
+
+Before starting the updated application, run Database/BorrowerStanding.sql and Database/WorkflowUpgrade.sql on EquipTrack. Both updates are included in the full setup scripts. See [database instructions](Database/README.md).
+
+Run `dotnet run --project Tests/Checks.csproj` on Windows with SQL Server LocalDB to test a fresh, isolated database. See [testing evidence](Documentation/Testing%20Evidence.md).
+
 ## Features
 
 - Staff sign-in with hashed passwords (PBKDF2-SHA256); Admin and Staff roles.
 - Borrower registration, checkout history, standing panel, suspend and reinstate.
 - Equipment catalog with categories and locations; acquisition, transfer, stock adjustment, write-off and retirement, each with a reason and a history entry.
-- Reservations with approval and waitlist, checkout (from a reservation or walk-up, with accessories and a printable slip), and return with per-item condition, damage review, overdue reminders and late penalties from the policy settings.
+- Reservations with approval and waitlist, checkout (from a reservation or walk-up, with accessories and a printable slip), and partial returns with per-unit condition, damage review, overdue reminders and late penalties from the policy settings.
 - Storage in SQL Server, with automatic fallback to a local XML file.
 - Maintenance work orders with vendor, cost, work performed, completion records and per-asset service history.
 - Eight reports with date, category, location and status filters, CSV export and printing.
@@ -15,7 +21,7 @@ A Windows Forms application for tracking shared equipment, borrowers, reservatio
 
 ## Demo logins
 
-Choose the matching role on the sign-in screen.
+Enter the username and password. The account determines the role. Borrowers are managed by staff and cannot sign in.
 
 | Role | Username | Password |
 | --- | --- | --- |

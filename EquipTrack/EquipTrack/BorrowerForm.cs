@@ -15,6 +15,7 @@ namespace EquipTrack
         public BorrowerForm()
         {
             InitializeComponent();
+            cboDepartment.Items.AddRange(BorrowerManager.Departments.ToArray());
             if (FormNavigation.IsDesignTime(this))
                 return;
 
@@ -64,7 +65,7 @@ namespace EquipTrack
             txtLastName.Text = last;
             txtFirstName.Text = first;
             txtMiddleName.Text = middle;
-            txtDepartment.Text = borrower.DepartmentOrClass;
+            cboDepartment.SelectedIndex = cboDepartment.Items.IndexOf(borrower.DepartmentOrClass ?? string.Empty);
             txtContact.Text = borrower.ContactNumber;
             numLimit.Value = Math.Max(numLimit.Minimum, Math.Min(numLimit.Maximum, borrower.BorrowingLimit));
             chkActive.Checked = borrower.IsActive;
@@ -94,15 +95,13 @@ namespace EquipTrack
             lines.Add("Active checkouts: " + manager.ActiveCheckoutCount(borrower.BorrowerId) + " of " + borrower.BorrowingLimit);
             lines.Add("Can check out now: " + (manager.IsEligibleForCheckout(borrower) ? "Yes" : "No"));
 
-            Section(lines, "Overdue items", manager.CheckoutHistory(borrower.BorrowerId).Where(item => item.IsOverdue())
-                .SelectMany(item => item.Items.Select(line => EquipmentName(names, line.EquipmentId) + " - " + item.OverdueDays() + " day(s) late")));
+            Section(lines, "Overdue items", new ReturnManager().OverdueCheckouts().Where(item => item.BorrowerId == borrower.BorrowerId)
+                .SelectMany(item => item.Items.Select(line => line.Quantity + " × " + EquipmentName(names, line.EquipmentId) + " - " + item.OverdueDays() + " day(s) late")));
             Section(lines, "Unresolved damage", manager.UnresolvedDamage(borrower.BorrowerId)
                 .Select(item => EquipmentName(names, item.EquipmentId) + " - " + item.Description + " (" + item.Status + ")"));
             Section(lines, "Active reservations", manager.ActiveReservations(borrower.BorrowerId)
                 .Select(item => EquipmentName(names, item.EquipmentId) + " - " + item.PickupDate.ToShortDateString() + " (" + item.Status + ")"));
-            Section(lines, "Suspension log", string.IsNullOrWhiteSpace(borrower.SuspensionReason)
-                ? Enumerable.Empty<string>()
-                : borrower.SuspensionReason.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));
+            Section(lines, "Suspension log", manager.StandingHistory(borrower));
             txtStanding.Text = string.Join(Environment.NewLine, lines);
         }
 
@@ -145,7 +144,7 @@ namespace EquipTrack
                 BorrowerId = selectedBorrowerId ?? 0,
                 BorrowerCode = txtCode.Text,
                 FullName = fullName,
-                DepartmentOrClass = txtDepartment.Text,
+                DepartmentOrClass = cboDepartment.SelectedItem as string,
                 ContactNumber = txtContact.Text,
                 BorrowingLimit = (int)numLimit.Value,
                 IsActive = chkActive.Checked
@@ -186,7 +185,7 @@ namespace EquipTrack
             selectedBorrowerId = null;
             txtCode.Text = manager.NextBorrowerCode();
             txtLastName.Clear(); txtFirstName.Clear(); txtMiddleName.Clear();
-            txtDepartment.Clear(); txtContact.Clear();
+            cboDepartment.SelectedIndex = -1; txtContact.Clear();
             numLimit.Value = Math.Max(1, Math.Min(20, new PolicyManager().Get().DefaultBorrowingLimit));
             chkActive.Checked = true;
             btnSuspend.Enabled = btnReinstate.Enabled = false;

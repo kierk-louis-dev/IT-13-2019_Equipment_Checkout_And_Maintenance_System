@@ -9,7 +9,7 @@ namespace EquipTrack.Models
         public int BorrowerId { get; set; }
         public DateTime PickupDate { get; set; }
         public DateTime ReturnDate { get; set; }
-        public ReservationStatus Status { get; set; } = ReservationStatus.Pending;
+        public ReservationStatus Status { get; set; } = ReservationStatus.Confirmed;
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public string Notes { get; set; }
         public int Quantity { get; set; } = 1;

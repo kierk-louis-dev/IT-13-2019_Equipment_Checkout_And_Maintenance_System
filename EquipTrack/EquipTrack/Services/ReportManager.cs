@@ -24,7 +24,7 @@ namespace EquipTrack.Services
 
         public int CountByStatus(EquipmentStatus status)
         {
-            return RepositoryFactory.Equipment.GetAll().Count(item => item.Status == status);
+            return Inventory(new ReportFilter()).Where(item => item.Status == status).Sum(item => item.Quantity);
         }
 
         public IList<Checkout> OverdueCheckouts()
@@ -34,12 +34,13 @@ namespace EquipTrack.Services
 
         public int OverdueItemCount()
         {
-            return OverdueCheckouts().Sum(item => item.Items.Count);
+            return OverdueCheckouts().SelectMany(c => c.Items).Sum(line => line.Quantity);
         }
 
-        public int PendingReservationCount()
+        public int ReservationsForReview()
         {
-            return RepositoryFactory.Reservations.GetAll().Count(item => item.Status == ReservationStatus.Pending);
+            return RepositoryFactory.Reservations.GetAll().Count(item => item.Status == ReservationStatus.Pending)
+                + new ReservationManager().PromotableWaitlist().Count;
         }
 
         public IList<MaintenanceRequest> ScheduledMaintenance()
@@ -69,6 +70,7 @@ namespace EquipTrack.Services
         public ReportTable Build(int report, ReportFilter filter)
         {
             filter = filter ?? new ReportFilter();
+            if (!filter.ValidDates) throw new ArgumentException("From date must not exceed To date.", nameof(filter));
             switch (report)
             {
                 case 0: return InventoryGrouped("Inventory by category", "Category", item => item.Category, filter);
@@ -90,7 +92,7 @@ namespace EquipTrack.Services
         /// <summary>Equipment matching the category, location and equipment-status filters.</summary>
         private static List<Equipment> Inventory(ReportFilter filter)
         {
-            return RepositoryFactory.Equipment.GetAll().Where(item => filter.Matches(item) &&
+            return ReservationManager.InventoryToday(RepositoryFactory.Equipment.GetAll().Where(filter.Matches)).Where(item =>
                 (filter.Status == null || item.Status.ToString() == filter.Status)).ToList();
         }
 
@@ -158,7 +160,7 @@ namespace EquipTrack.Services
                 table.Rows.Add(new[]
                 {
                     group.Key,
-                    Number(group.Count()),
+                    Number(group.Select(x => x.EquipmentId).Distinct().Count()),
                     Number(group.Sum(item => item.Quantity)),
                     Number(QuantityOf(group, EquipmentStatus.Available)),
                     Number(QuantityOf(group, EquipmentStatus.Reserved)),
@@ -173,7 +175,7 @@ namespace EquipTrack.Services
                 table.Rows.Add(new[]
                 {
                     "Total",
-                    Number(all.Count),
+                    Number(all.Select(x => x.EquipmentId).Distinct().Count()),
                     Number(all.Sum(item => item.Quantity)),
                     Number(QuantityOf(all, EquipmentStatus.Available)),
                     Number(QuantityOf(all, EquipmentStatus.Reserved)),
@@ -213,9 +215,9 @@ namespace EquipTrack.Services
                         Percent(totalQuantity == 0 ? 0 : quantity * 100.0 / totalQuantity)
                     });
                 }
-                table.Rows.Add(new[] { "Total", Number(all.Count), Number(totalQuantity), Percent(totalQuantity == 0 ? 0 : 100) });
+                table.Rows.Add(new[] { "Total", Number(all.Select(x => x.EquipmentId).Distinct().Count()), Number(totalQuantity), Percent(totalQuantity == 0 ? 0 : 100) });
             }
-            table.Summary = totalQuantity + " unit(s) across " + all.Count + " item record(s)";
+            table.Summary = totalQuantity + " unit(s) across " + all.Select(x => x.EquipmentId).Distinct().Count() + " item record(s)";
             return table;
         }
 
@@ -243,7 +245,7 @@ namespace EquipTrack.Services
                     {
                         overdue.Add(new[]
                         {
-                            "Overdue", BorrowerName(checkout.BorrowerId), EquipmentLabel(line.EquipmentId),
+                            "Overdue", BorrowerName(checkout.BorrowerId), line.Quantity + " × " + EquipmentLabel(line.EquipmentId),
                             checkout.CheckoutDate.ToShortDateString(), checkout.DueDate.ToShortDateString(),
                             "Overdue by " + checkout.OverdueDays() + " day(s)"
                         });
@@ -252,7 +254,7 @@ namespace EquipTrack.Services
                     {
                         active.Add(new[]
                         {
-                            "Active", BorrowerName(checkout.BorrowerId), EquipmentLabel(line.EquipmentId),
+                            "Active", BorrowerName(checkout.BorrowerId), line.Quantity + " × " + EquipmentLabel(line.EquipmentId),
                             checkout.CheckoutDate.ToShortDateString(), checkout.DueDate.ToShortDateString(),
                             daysLeft == 0 ? "Due today" : "Due in " + daysLeft + " day(s)"
                         });
@@ -262,7 +264,7 @@ namespace EquipTrack.Services
 
             var upcoming = new List<string[]>();
             foreach (Reservation reservation in RepositoryFactory.Reservations.GetAll()
-                .Where(item => (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Approved) && item.PickupDate.Date >= today &&
+                .Where(item => (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Confirmed) && item.PickupDate.Date >= today &&
                     Overlaps(filter, item.PickupDate, item.ReturnDate) && filter.Matches(FindEquipment(item.EquipmentId)))
                 .OrderBy(item => item.PickupDate))
             {
@@ -308,7 +310,7 @@ namespace EquipTrack.Services
                 Title = filter.From.HasValue || filter.To.HasValue
                     ? "Equipment utilization (" + windowStart.ToShortDateString() + " - " + windowEnd.ToShortDateString() + ")"
                     : "Equipment utilization (last 30 days)",
-                Headers = new[] { "Asset tag", "Equipment", "Category", "Times checked out", "Days out", "Utilization", "Status" },
+                Headers = new[] { "Asset tag", "Equipment", "Category", "Times checked out", "Unit-days out", "Utilization", "Status" },
                 Weights = new float[] { 90, 190, 110, 110, 120, 90, 110 },
                 NumericColumns = new[] { 3, 4, 5 },
                 EmptyMessage = "No equipment matches these filters."
@@ -316,7 +318,15 @@ namespace EquipTrack.Services
 
             List<KeyValuePair<Checkout, CheckoutItem>> allLines = AllCheckoutLines().ToList();
             var rows = new List<Tuple<double, string, string[]>>();
-            foreach (Equipment item in Inventory(filter).Where(e => filter.Status != null || e.Status != EquipmentStatus.Retired))
+            // One numbered assessment closes one unit on the receipt date. Older whole-line
+            // assessments use the checkout close date, as do units without individual records.
+            var received = RepositoryFactory.Returns.GetAll().SelectMany(r => r.Items
+                .Where(a => a.UnitNumber > 0)
+                .Select(a => new { r.CheckoutId, a.EquipmentId, r.ReturnedAt }))
+                .ToLookup(a => (a.CheckoutId, a.EquipmentId), a => a.ReturnedAt.Date);
+            var selected = Inventory(filter).ToLookup(e => e.EquipmentId);
+            foreach (Equipment item in RepositoryFactory.Equipment.GetAll().Where(e => selected.Contains(e.EquipmentId) &&
+                (filter.Status != null || e.Status != EquipmentStatus.Retired)))
             {
                 var lines = allLines.Where(pair => pair.Value.EquipmentId == item.EquipmentId &&
                     Overlaps(new ReportFilter { From = windowStart, To = windowEnd }, pair.Key.CheckoutDate, pair.Key.ActualReturnDate ?? today)).ToList();
@@ -324,16 +334,23 @@ namespace EquipTrack.Services
                 foreach (var pair in lines)
                 {
                     DateTime start = pair.Key.CheckoutDate.Date > windowStart ? pair.Key.CheckoutDate.Date : windowStart;
+                    var dates = received[(pair.Key.CheckoutId, item.EquipmentId)];
+                    int remaining = pair.Value.Quantity;
+                    foreach (var date in dates)
+                    {
+                        remaining--;
+                        DateTime end = date < windowEnd ? date : windowEnd;
+                        if (end >= start) daysOut += (end - start).Days + 1;
+                    }
                     DateTime returned = (pair.Key.ActualReturnDate ?? today).Date;
-                    DateTime end = returned < windowEnd ? returned : windowEnd;
-                    if (end >= start)
-                        daysOut += (end - start).Days + 1;
+                    DateTime last = returned < windowEnd ? returned : windowEnd;
+                    if (last >= start) daysOut += ((last - start).Days + 1) * remaining;
                 }
-                daysOut = Math.Min(daysOut, windowDays);
-                double utilization = daysOut * 100.0 / windowDays;
+                double capacity = (double)windowDays * item.Quantity;
+                double utilization = capacity > 0 ? Math.Min(100, daysOut * 100.0 / capacity) : 0;
                 rows.Add(Tuple.Create(utilization, item.Name ?? string.Empty, new[]
                 {
-                    item.AssetTag, item.Name, item.Category, Number(lines.Count), Number(daysOut), Percent(utilization), SpaceOut(item.Status.ToString())
+                    item.AssetTag, item.Name, item.Category, Number(lines.Count), Number(daysOut), Percent(utilization), string.Join(", ", selected[item.EquipmentId].Select(x => SpaceOut(x.Status.ToString())))
                 }));
             }
 

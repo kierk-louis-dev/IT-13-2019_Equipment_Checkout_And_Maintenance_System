@@ -16,9 +16,6 @@ namespace EquipTrack.Models
         public string PasswordHash { get; set; }
         public string PasswordSalt { get; set; }
 
-        public bool CanManageEquipment()
-        {
-            return Role == UserRole.Admin;
-        }
+        public abstract bool CanManageEquipment();
     }
 }

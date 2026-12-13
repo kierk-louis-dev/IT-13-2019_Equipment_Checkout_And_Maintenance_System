@@ -15,7 +15,8 @@ erDiagram
     Reservation |o--o{ Checkout : "ReservationId"
     Checkout ||--o{ CheckoutItem : "CheckoutId"
     Equipment ||--o{ CheckoutItem : "EquipmentId"
-    Checkout ||--o| ReturnRecord : "CheckoutId"
+    Checkout ||--o{ ReturnRecord : "CheckoutId"
+    Users |o--o{ ReturnRecord : "ReceivedByUserId"
     ReturnRecord ||--o{ ReturnItemAssessment : "ReturnRecordId"
     Equipment ||--o{ ReturnItemAssessment : "EquipmentId"
     Equipment ||--o{ ConditionReport : "EquipmentId"
@@ -39,6 +40,16 @@ erDiagram
         bit IsActive
         nvarchar(100) PasswordHash
         nvarchar(100) PasswordSalt
+    }
+    Borrowers ||--o{ BorrowerStandingEvent : "BorrowerId"
+    Users ||--o{ BorrowerStandingEvent : "ChangedBy"
+    BorrowerStandingEvent {
+        int EventId PK
+        int BorrowerId FK
+        int ChangedBy FK
+        datetime2 ChangedAt
+        bit Eligible
+        nvarchar(max) Reason
     }
     Borrowers {
         int BorrowerId PK
@@ -118,6 +129,8 @@ erDiagram
         int CheckoutId FK, UK
         datetime2(0) ReturnedAt
         nvarchar(20) ReturnedCondition
+        int ReceivedByUserId FK "null"
+        nvarchar(max) ReceiptText "null"
         nvarchar(100) IssueType "null"
         nvarchar(1000) MissingAccessories "null"
         nvarchar(2000) Notes "null"
@@ -125,6 +138,7 @@ erDiagram
         bit RequiresMaintenance
     }
     ReturnItemAssessment {
+        int UnitNumber
         int ReturnItemAssessmentId PK
         int ReturnRecordId FK
         int EquipmentId FK
@@ -158,6 +172,7 @@ erDiagram
         int UserId FK "null"
     }
     MaintenanceRequest {
+        int AffectedUnits "null"
         int MaintenanceRequestId PK
         int EquipmentId FK
         nvarchar(2000) IssueDescription "null"
@@ -195,6 +210,7 @@ erDiagram
         int DefaultBorrowingLimit
         int DefaultLoanDays
         decimal(18_2) PenaltyPerDay
+        int ReminderIntervalDays
         int GraceDays
     }
 ```
@@ -204,10 +220,18 @@ erDiagram
 | Table | Columns |
 | --- | --- |
 | CheckoutItem | CheckoutId, EquipmentId |
-| ReturnItemAssessment | ReturnRecordId, EquipmentId |
+| ReturnItemAssessment | ReturnRecordId, EquipmentId, UnitNumber |
 
 ## Notes
 
 - `Reservation.CheckoutId` and `Checkout.ReservationId` link the two records in both directions, as the model contract requires. The application must keep them consistent.
 - `MaintenanceRecord.EquipmentId` and `DamageReport.Resolved` exist in the C# models but are not stored: they follow from `MaintenanceRequestId` and `Status`.
 - `Policy` holds one row and has no relationships.
+
+## Normalization review
+
+- Each entity has a primary key. Unique usernames, borrower codes, asset tags and category and location names provide alternate keys. Equipment stores category and location identifiers. Display names come from joins.
+- Checkout items depend on the checkout and equipment pair. Each numbered assessment is unique within the receipt and equipment pair. Unit zero preserves earlier whole-line assessments. The header holds borrower and date information once. One checkout can have several return receipts. Active quantities exclude the units recorded on earlier receipts.
+- A standing event records one decision and links to its borrower and author. The earlier suspension text remains as a historical note. New events do not append to that field.
+- Repair and damage history use references to their source records. The repository derives the repair asset and resolved flag. Receipts are historical snapshots of what was issued.
+- The review covers the key dependencies above. Bidirectional reservation links and summary fields require application consistency checks. A formal 3NF proof would require a complete set of functional dependencies.
