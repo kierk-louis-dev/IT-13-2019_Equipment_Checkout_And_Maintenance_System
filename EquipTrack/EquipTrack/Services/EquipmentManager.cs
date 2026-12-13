@@ -33,6 +33,7 @@ namespace EquipTrack.Services
                 query = query.Where(item => string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase));
             if (location != null)
                 query = query.Where(item => string.Equals(item.StorageLocation, location, StringComparison.OrdinalIgnoreCase));
+            query = ReservationManager.InventoryToday(query);
             if (status.HasValue)
                 query = query.Where(item => item.Status == status.Value);
             return query.ToList();
@@ -149,6 +150,8 @@ namespace EquipTrack.Services
                 error = "The quantity must change and remain at one or more.";
                 return false;
             }
+            if (change < 0 && !CanReduce(item, -change, out error))
+                return false;
             int previous = item.Quantity;
             item.Quantity += change;
             return ServiceGuard.Save(() =>
@@ -174,6 +177,8 @@ namespace EquipTrack.Services
             if (units == item.Quantity)
                 return RetireItem(item, "Write-off", "Written off: " + reason.Trim(), out error);
 
+            if (!CanReduce(item, units, out error))
+                return false;
             int previous = item.Quantity;
             item.Quantity -= units;
             return ServiceGuard.Save(() =>
@@ -189,13 +194,22 @@ namespace EquipTrack.Services
             return CanChange(equipmentId, reason, out item, out error) && RetireItem(item, "Status", reason.Trim(), out error);
         }
 
+        private static bool CanReduce(Equipment item, int units, out string error)
+        {
+            int free = new ReservationManager().FreeUnits(item, DateTime.Today, DateTime.MaxValue,
+                0, out string reason);
+            error = free < units ? reason ?? "Insufficient uncommitted stock." : null;
+            return free >= units;
+        }
+
         private bool RetireItem(Equipment item, string changeType, string reason, out string error)
         {
             error = null;
             if (IsCheckedOut(item))
                 error = "A checked-out item cannot be retired.";
-            else if (item.Status == EquipmentStatus.Reserved)
-                error = "This item has an approved reservation. Cancel it before retiring the item.";
+            else if (RepositoryFactory.Reservations.GetAll().Any(r => r.EquipmentId == item.EquipmentId &&
+                r.ReturnDate.Date >= DateTime.Today && (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Pending)))
+                error = "Cancel the active or future reservation before retiring this item.";
             else if (RepositoryFactory.Maintenance.GetAll().Any(request => request.EquipmentId == item.EquipmentId &&
                 MaintenanceManager.IsOpen(request.Status)))
                 error = "Complete or cancel the open work order before retiring this item.";

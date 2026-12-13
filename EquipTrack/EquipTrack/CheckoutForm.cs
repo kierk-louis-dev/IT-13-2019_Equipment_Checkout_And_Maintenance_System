@@ -30,21 +30,25 @@ namespace EquipTrack
             ResetDates();
             btnPrintSlip.Enabled = false;
 
-            btnFind.Click += FindBorrower;
+            ResetBorrowerSearch();
             btnAddItem.Click += AddEquipment;
             btnRemoveItem.Click += RemoveItem;
             btnConfirm.Click += ConfirmCheckout;
             btnCancel.Click += (sender, args) => ClearInputs();
-            btnPrintSlip.Click += (sender, args) => ShowSlip();
+            btnPrintSlip.Click += (sender, args) => ShowSlip(lastCheckoutId);
             cmbReservation.SelectionChangeCommitted += ReservationChosen;
-            txtBorrowerId.TextChanged += (sender, args) => ForgetBorrower();
-            txtBorrowerId.KeyDown += (sender, args) => OnEnter(args, FindBorrower);
-            txtAssetTag.KeyDown += (sender, args) => OnEnter(args, AddEquipment);
+            cmbBorrower.TextUpdate += FilterBorrowers;
+            cmbBorrower.SelectedIndexChanged += BorrowerChosen;
+            cmbBorrower.KeyDown += (sender, args) => OnEnter(args, FindBorrower);
+            ResetEquipmentSearch();
+            cmbEquipment.TextUpdate += FilterEquipment;
+            cmbEquipment.KeyDown += (sender, args) => OnEnter(args, AddEquipment);
             VisibleChanged += (sender, args) =>
             {
                 if (Visible && !reservationId.HasValue)
                     LoadReservations();
             };
+            InitializeActiveCheckouts();
             FormNavigation.Wire(this);
         }
 
@@ -59,7 +63,7 @@ namespace EquipTrack
         private void LoadReservations()
         {
             var options = new List<ReservationOption> { new ReservationOption(null, "None (walk-in checkout)") };
-            foreach (Reservation item in manager.ApprovedReservations())
+            foreach (Reservation item in manager.ConfirmedReservations())
             {
                 Borrower borrower = WorkflowData.Borrowers.GetById(item.BorrowerId);
                 Equipment equipment = WorkflowData.Equipment.GetById(item.EquipmentId);
@@ -79,8 +83,8 @@ namespace EquipTrack
 
         private void ClearInputs()
         {
-            txtBorrowerId.Clear();
-            txtAssetTag.Clear();
+            ResetBorrowerSearch();
+            ResetEquipmentSearch();
             ForgetBorrower();
             dgvItems.Rows.Clear();
             cmbReservation.SelectedIndex = 0;
@@ -118,59 +122,133 @@ namespace EquipTrack
             lblBName.ForeColor = eligible ? Color.DarkGreen : Color.DarkRed;
         }
 
+        private sealed class BorrowerOption
+        {
+            public Borrower Item { get; }
+            public BorrowerOption(Borrower item) { Item = item; }
+            public override string ToString() => Item.BorrowerCode + " - " + Item.FullName;
+        }
+
+        private BorrowerOption[] borrowerOptions;
+        private bool filteringBorrowers;
+
+        private void ResetBorrowerSearch()
+        {
+            borrowerOptions = WorkflowData.Borrowers.GetAll().OrderBy(item => item.FullName)
+                .Select(item => new BorrowerOption(item)).ToArray();
+            cmbBorrower.DroppedDown = false;
+            cmbBorrower.Items.Clear();
+            cmbBorrower.Items.AddRange(borrowerOptions);
+            cmbBorrower.SelectedIndex = -1;
+            cmbBorrower.Text = string.Empty;
+        }
+
+        private void FilterBorrowers(object sender, EventArgs e)
+        {
+            ForgetBorrower();
+            filteringBorrowers = true;
+            try
+            {
+                if (FilterOptions(cmbBorrower, borrowerOptions) == 0)
+                {
+                    lblBName.ForeColor = Color.DarkRed;
+                    lblBName.Text = "No matching borrowers.";
+                }
+            }
+            finally
+            {
+                filteringBorrowers = false;
+            }
+        }
+
+        private void BorrowerChosen(object sender, EventArgs e)
+        {
+            if (filteringBorrowers || !(cmbBorrower.SelectedItem is BorrowerOption option))
+                return;
+            if (selectedBorrower?.BorrowerId != option.Item.BorrowerId)
+                ForgetBorrower();
+            ShowBorrower(option.Item);
+        }
+
         private void FindBorrower(object sender, EventArgs e)
         {
-            string typed = txtBorrowerId.Text.Trim();
-            Borrower exact = typed.Length == 0 ? null : WorkflowData.Borrowers.FindByCode(typed);
-            if (exact != null)
+            string typed = cmbBorrower.Text.Trim();
+            var match = borrowerOptions.FirstOrDefault(option =>
+                string.Equals(option.Item.BorrowerCode, typed, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(option.ToString(), typed, StringComparison.OrdinalIgnoreCase));
+            if (match == null && typed.Length > 0 && cmbBorrower.Items.Count == 1)
+                match = (BorrowerOption)cmbBorrower.Items[0];
+            if (match == null)
             {
-                ShowBorrower(exact);
+                FilterBorrowers(sender, e);
                 return;
             }
-
-            // No exact ID: let the user search by partial ID, name, department or contact number.
-            if (!SearchBorrower() && typed.Length > 0)
-                ShowBorrower(null);
+            cmbBorrower.DroppedDown = false;
+            cmbBorrower.SelectedItem = match;
+            BorrowerChosen(sender, e);
         }
 
-        /// <summary>Opens the borrower search. Returns true when a borrower was picked and loaded.</summary>
-        private bool SearchBorrower()
+        private sealed class EquipmentOption
         {
-            Borrower picked = SearchPicker.Pick<Borrower>(this, "Search borrowers",
-                "Type a borrower ID, name, department or contact number:",
-                WorkflowData.Borrowers.GetAll(),
-                b => b.BorrowerCode + " " + b.FullName + " " + b.DepartmentOrClass + " " + b.ContactNumber,
-                txtBorrowerId.Text.Trim(),
-                new SearchPicker.Column<Borrower>("Borrower ID", 100, b => b.BorrowerCode),
-                new SearchPicker.Column<Borrower>("Name", 190, b => b.FullName),
-                new SearchPicker.Column<Borrower>("Department / Class", 150, b => b.DepartmentOrClass),
-                new SearchPicker.Column<Borrower>("Status", 90, b => !b.IsActive ? "Inactive" : (b.IsEligible ? "Eligible" : "Suspended")));
-            if (picked == null)
-                return false;
-
-            txtBorrowerId.Text = picked.BorrowerCode; // TextChanged clears the old borrower first
-            ShowBorrower(picked);
-            return true;
+            public Equipment Item { get; }
+            public EquipmentOption(Equipment item) { Item = item; }
+            public override string ToString() => Item.AssetTag + " - " + Item.Name;
         }
 
-        /// <summary>Opens the equipment search. Returns the picked item, or null when cancelled.</summary>
-        private Equipment SearchEquipment()
+        private EquipmentOption[] equipmentOptions;
+
+        private void ResetEquipmentSearch()
         {
-            Equipment picked = SearchPicker.Pick<Equipment>(this, "Search equipment",
-                "Type an asset tag, name, brand, model, serial number or category:",
-                WorkflowData.Equipment.GetAll(),
-                e => e.AssetTag + " " + e.Name + " " + e.Brand + " " + e.Model + " " + e.SerialNumber + " " + e.Category,
-                txtAssetTag.Text.Trim(),
-                new SearchPicker.Column<Equipment>("Asset tag", 100, e => e.AssetTag),
-                new SearchPicker.Column<Equipment>("Name", 190, e => e.Name),
-                new SearchPicker.Column<Equipment>("Category", 120, e => e.Category),
-                new SearchPicker.Column<Equipment>("Status", 100, e => e.Status.ToString()));
-            if (picked != null)
+            equipmentOptions = WorkflowData.Equipment.GetAll().OrderBy(item => item.AssetTag)
+                .Select(item => new EquipmentOption(item)).ToArray();
+            cmbEquipment.DroppedDown = false;
+            cmbEquipment.Items.Clear();
+            cmbEquipment.Items.AddRange(equipmentOptions);
+            cmbEquipment.SelectedIndex = -1;
+            cmbEquipment.Text = string.Empty;
+            lblItemHint.Text = equipmentOptions.Length == 0 ? "No equipment found." : "Select an item to add.";
+        }
+
+        private void FilterEquipment(object sender, EventArgs e)
+        {
+            lblItemHint.Text = FilterOptions(cmbEquipment, equipmentOptions) == 0
+                ? "No matching equipment." : "Select an item to add.";
+        }
+
+        private static int FilterOptions(ComboBox combo, object[] options)
+        {
+            string input = combo.Text;
+            int caret = combo.SelectionStart;
+            var matches = options.Where(option =>
+                option.ToString().IndexOf(input.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+
+            combo.BeginUpdate();
+            try
             {
-                txtAssetTag.Text = picked.AssetTag;
-                TryAddEquipment(picked);
+                combo.Items.Clear();
+                combo.Items.AddRange(matches);
             }
-            return picked;
+            finally
+            {
+                combo.EndUpdate();
+            }
+            combo.DroppedDown = matches.Length > 0;
+            combo.Text = input;
+            combo.Select(caret, 0);
+            return matches.Length;
+        }
+
+        internal bool LoadReservation(int id)
+        {
+            var option = cmbReservation.Items.Cast<ReservationOption>().FirstOrDefault(item => item.Id == id);
+            if (option == null)
+            {
+                Warn("This reservation is no longer available for checkout.", "Reservation");
+                return false;
+            }
+            cmbReservation.SelectedItem = option;
+            ReservationChosen(this, EventArgs.Empty);
+            return reservationId == id;
         }
 
         private void ReservationChosen(object sender, EventArgs e)
@@ -197,8 +275,8 @@ namespace EquipTrack
             }
 
             reservationId = null;
-            txtBorrowerId.Text = borrower.BorrowerCode;
-            ShowBorrower(borrower);
+            ResetBorrowerSearch();
+            cmbBorrower.SelectedItem = borrowerOptions.FirstOrDefault(entry => entry.Item.BorrowerId == borrower.BorrowerId);
             dgvItems.Rows.Clear();
             reservationId = reservation.ReservationId;
             cmbReservation.SelectedItem = option;
@@ -219,12 +297,26 @@ namespace EquipTrack
 
         private void AddEquipment(object sender, EventArgs e)
         {
-            string typed = txtAssetTag.Text.Trim();
-            Equipment equipment = typed.Length == 0 ? null : WorkflowData.Equipment.FindByAssetTag(typed);
+            string typed = cmbEquipment.Text.Trim();
+            var match = equipmentOptions.FirstOrDefault(option =>
+                string.Equals(option.Item.AssetTag, typed, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(option.ToString(), typed, StringComparison.OrdinalIgnoreCase));
+            if (match == null && typed.Length > 0 && cmbEquipment.Items.Count == 1 &&
+                cmbEquipment.Items[0].ToString().IndexOf(typed, StringComparison.OrdinalIgnoreCase) >= 0)
+                match = (EquipmentOption)cmbEquipment.Items[0];
+
+            if (match == null)
+            {
+                cmbEquipment.Focus();
+                FilterEquipment(sender, e);
+                return;
+            }
+            cmbEquipment.DroppedDown = false;
+            Equipment equipment = WorkflowData.Equipment.GetById(match.Item.EquipmentId);
             if (equipment == null)
             {
-                // No exact asset tag: open the search, pre-filled with what was typed.
-                SearchEquipment();
+                ResetEquipmentSearch();
+                Warn("That equipment is no longer in the catalog.", "Item not added");
                 return;
             }
             TryAddEquipment(equipment);
@@ -245,8 +337,8 @@ namespace EquipTrack
                 return;
             }
             AddRow(equipment, 1);
-            txtAssetTag.Clear();
-            txtAssetTag.Focus();
+            ResetEquipmentSearch();
+            cmbEquipment.Focus();
         }
 
         private void RemoveItem(object sender, EventArgs e)
@@ -265,7 +357,7 @@ namespace EquipTrack
             dgvItems.EndEdit();
             if (selectedBorrower == null)
             {
-                Warn("Find the borrower first.", "Checkout not completed");
+                Warn("Select a borrower from the dropdown first.", "Checkout not completed");
                 return;
             }
 
@@ -300,18 +392,21 @@ namespace EquipTrack
             btnPrintSlip.Enabled = true;
             ClearInputs();
             LoadReservations();
+            activeSearch.Clear();
+            activeStatus.SelectedIndex = 0;
+            RefreshActiveCheckouts(checkout.CheckoutId);
             if (MessageBox.Show("Checkout #" + checkout.CheckoutId + " recorded. Open the checkout slip to print?", "Success",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                ShowSlip();
+                ShowSlip(checkout.CheckoutId);
         }
 
-        private void ShowSlip()
+        private void ShowSlip(int? checkoutId)
         {
-            if (!lastCheckoutId.HasValue)
+            if (!checkoutId.HasValue)
                 return;
             try
             {
-                using (PrintDocument document = CheckoutSlip.Create(lastCheckoutId.Value))
+                using (PrintDocument document = CheckoutSlip.Create(checkoutId.Value))
                 using (var preview = new PrintPreviewDialog { Document = document, Width = 900, Height = 700 })
                     preview.ShowDialog(this);
             }

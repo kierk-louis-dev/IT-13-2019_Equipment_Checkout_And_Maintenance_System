@@ -6,7 +6,7 @@ namespace EquipTrack.Repositories
         // Child tables come before the tables they reference.
         private static readonly string[] Tables =
         {
-            "ReturnItemAssessment", "ReturnRecord", "ConditionReport", "DamageReport", "ReminderRecord",
+            "BorrowerStandingEvent", "ReturnItemAssessment", "ReturnRecord", "ConditionReport", "DamageReport", "ReminderRecord",
             "MaintenanceRecord", "MaintenanceRequest", "EquipmentHistory", "CheckoutItem", "Reservation",
             "Checkout", "Equipment", "EquipmentCategory", "Location", "Borrowers", "Users", "Policy"
         };

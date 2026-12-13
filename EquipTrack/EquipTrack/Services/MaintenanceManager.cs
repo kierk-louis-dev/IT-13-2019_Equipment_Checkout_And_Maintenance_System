@@ -45,6 +45,14 @@ namespace EquipTrack.Services
                 .OrderByDescending(item => item.CompletedDate).ToList();
         }
 
+        internal static bool Blocks(MaintenanceRequest order, DateTime through)
+        {
+            // A damaged unit stays out of circulation even if its repair appointment is later.
+            return IsOpen(order.Status) && (order.AffectedUnits.HasValue ||
+                order.Status != MaintenanceStatus.Scheduled || !order.ScheduledDate.HasValue ||
+                order.ScheduledDate.Value.Date <= through.Date);
+        }
+
         public bool CanStart(MaintenanceRequest request)
         {
             return request != null && request.EquipmentId > 0 && !string.IsNullOrWhiteSpace(request.IssueDescription);
@@ -81,7 +89,8 @@ namespace EquipTrack.Services
             request.EquipmentStatusBeforeMaintenance = previousStatus != EquipmentStatus.UnderMaintenance ? previousStatus
                 : sibling?.EquipmentStatusBeforeMaintenance ?? EquipmentStatus.Available;
             request.Status = request.ScheduledDate.HasValue ? MaintenanceStatus.Scheduled : MaintenanceStatus.Reported;
-            equipment.Status = EquipmentStatus.UnderMaintenance;
+            if (Blocks(request, DateTime.Today))
+                equipment.Status = EquipmentStatus.UnderMaintenance;
 
             return ServiceGuard.Save(() =>
             {
@@ -130,13 +139,23 @@ namespace EquipTrack.Services
 
             Equipment equipment = RepositoryFactory.Equipment.GetById(request.EquipmentId);
             EquipmentStatus? restored = null;
-            bool otherOpenOrders = RepositoryFactory.Maintenance.GetAll().Any(item => item.MaintenanceRequestId != requestId &&
-                item.EquipmentId == request.EquipmentId && IsOpen(item.Status));
-            if (!IsOpen(status) && !otherOpenOrders && equipment != null && equipment.Status == EquipmentStatus.UnderMaintenance)
+            if (equipment != null && equipment.Status != EquipmentStatus.Lost && equipment.Status != EquipmentStatus.Retired)
             {
-                restored = request.EquipmentStatusBeforeMaintenance ?? EquipmentStatus.Available;
-                if (restored == EquipmentStatus.UnderMaintenance)
-                    restored = EquipmentStatus.Available;
+                var open = RepositoryFactory.Maintenance.GetAll().Where(item =>
+                    item.MaintenanceRequestId != requestId && item.EquipmentId == request.EquipmentId)
+                    .Concat(new[] { request }).Where(item => Blocks(item, DateTime.Today)).ToList();
+                int outCount = RepositoryFactory.Checkouts.GetActive().SelectMany(c => c.Items)
+                    .Where(i => i.EquipmentId == equipment.EquipmentId).Sum(i => i.Quantity);
+                if (status == MaintenanceStatus.InProgress && !request.AffectedUnits.HasValue && outCount > 0)
+                {
+                    error = "Return the outstanding units before starting whole-asset maintenance.";
+                    return false;
+                }
+                EquipmentStatus effective = open.Any(item => !item.AffectedUnits.HasValue) ||
+                    open.Sum(item => item.AffectedUnits ?? 0) >= equipment.Quantity
+                    ? EquipmentStatus.UnderMaintenance
+                    : outCount >= equipment.Quantity ? EquipmentStatus.CheckedOut : EquipmentStatus.Available;
+                if (equipment.Status != effective) restored = effective;
             }
 
             return ServiceGuard.Save(() =>
@@ -157,9 +176,10 @@ namespace EquipTrack.Services
                     });
                 if (restored.HasValue)
                 {
+                    var oldStatus = equipment.Status;
                     equipment.Status = restored.Value;
                     RepositoryFactory.Equipment.Update(equipment);
-                    EquipmentHistoryManager.Log(equipment.EquipmentId, "Status", EquipmentStatus.UnderMaintenance.ToString(), restored.Value.ToString(), reason);
+                    EquipmentHistoryManager.Log(equipment.EquipmentId, "Status", oldStatus.ToString(), restored.Value.ToString(), reason);
                 }
             }, "The work order update", out error);
         }

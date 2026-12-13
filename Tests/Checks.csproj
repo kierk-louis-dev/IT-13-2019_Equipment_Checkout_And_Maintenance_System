@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../EquipTrack/EquipTrack/EquipTrack.csproj" />
+    <None Include="../Database/EquipTrack_Backup.sql" Link="Setup.sql" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

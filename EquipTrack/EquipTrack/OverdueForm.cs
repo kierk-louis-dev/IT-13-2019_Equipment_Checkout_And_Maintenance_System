@@ -30,6 +30,7 @@ namespace EquipTrack
             {
                 Borrower borrower = WorkflowData.Borrowers.GetById(item.BorrowerId);
                 IList<ReminderRecord> reminders = manager.Reminders(item.CheckoutId);
+                DateTime next = manager.NextReminder(item);
                 return new
                 {
                     item.CheckoutId,
@@ -38,12 +39,16 @@ namespace EquipTrack
                     Due = item.DueDate.ToShortDateString(),
                     DaysOverdue = manager.OverdueDays(item, DateTime.Today),
                     Penalty = manager.Penalty(item, DateTime.Today).ToString("N2"),
+                    NextReminder = next <= DateTime.Today ? "Due now" : next.ToShortDateString(),
                     Reminders = reminders.Count,
                     LastReminder = reminders.Count == 0 ? "Never" : reminders[0].SentAt.ToString("g")
                 };
             }).ToList();
+            grid.Columns["NextReminder"].HeaderText = "Next reminder";
             foreach (DataGridViewRow row in grid.Rows)
             {
+                if (Convert.ToString(row.Cells["NextReminder"].Value) == "Due now")
+                    row.Cells["NextReminder"].Style.ForeColor = System.Drawing.Color.DarkRed;
                 if (selected.HasValue && (int)row.Cells["CheckoutId"].Value == selected.Value)
                     grid.CurrentCell = row.Cells[0];
             }

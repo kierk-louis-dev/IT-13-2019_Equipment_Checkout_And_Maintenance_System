@@ -119,10 +119,13 @@ namespace EquipTrack
         private void ShowReport()
         {
             ReportFilter filter = ReadFilter();
-            if (filter.From > filter.To)
+            if (!filter.ValidDates)
             {
-                MessageBox.Show("The From date must be on or before the To date.", "Invalid date range",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                current = null;
+                dgvReport.Rows.Clear();
+                dgvReport.Columns.Clear();
+                lblSummary.ForeColor = Color.DarkRed;
+                lblSummary.Text = "The From date must be on or before the To date.";
                 return;
             }
             try
@@ -131,6 +134,8 @@ namespace EquipTrack
             }
             catch (Exception ex)
             {
+                current = null;
+                dgvReport.Rows.Clear();
                 MessageBox.Show("The report could not be built: " + ex.Message, "Report failed",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
@@ -192,6 +197,7 @@ namespace EquipTrack
 
             dgvReport.ClearSelection();
             dgvReport.ResumeLayout();
+            lblSummary.ForeColor = Color.FromArgb(32, 37, 54);
             lblSummary.Text = current.Summary;
         }
 
@@ -223,6 +229,15 @@ namespace EquipTrack
             return false;
         }
 
+        internal static void SaveCsv(ReportTable table, string path)
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine(string.Join(",", table.Headers.Select(CsvCell)));
+            foreach (string[] row in table.Rows)
+                builder.AppendLine(string.Join(",", row.Select(CsvCell)));
+            File.WriteAllText(path, builder.ToString(), new UTF8Encoding(true));
+        }
+
         private void ExportCsv(object sender, EventArgs e)
         {
             if (!HasReportData())
@@ -240,11 +255,7 @@ namespace EquipTrack
 
                 try
                 {
-                    var builder = new StringBuilder();
-                    builder.AppendLine(string.Join(",", current.Headers.Select(CsvCell)));
-                    foreach (string[] row in current.Rows)
-                        builder.AppendLine(string.Join(",", row.Select(CsvCell)));
-                    File.WriteAllText(dialog.FileName, builder.ToString(), new UTF8Encoding(true));
+                    SaveCsv(current, dialog.FileName);
                     MessageBox.Show("Report exported to:\n" + dialog.FileName, "Export complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)

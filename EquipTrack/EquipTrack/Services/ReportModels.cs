@@ -26,6 +26,8 @@ namespace EquipTrack.Services
         public int? LocationId;
         public string Status;
 
+        public bool ValidDates => !From.HasValue || !To.HasValue || From.Value.Date <= To.Value.Date;
+
         public bool Matches(Equipment item)
         {
             if (item == null)

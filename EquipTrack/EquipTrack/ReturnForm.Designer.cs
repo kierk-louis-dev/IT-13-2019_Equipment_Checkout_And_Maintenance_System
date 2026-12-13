@@ -1,4 +1,4 @@
-﻿namespace EquipTrack
+namespace EquipTrack
 {
     partial class ReturnForm
     {
@@ -18,8 +18,6 @@
         private System.Windows.Forms.Button btnRecordReturn;
         private System.Windows.Forms.Panel pnlActive;
         private System.Windows.Forms.Label lblFindCheckout;
-        private System.Windows.Forms.TextBox txtFindCheckout;
-        private System.Windows.Forms.Button btnFindCheckout;
         private System.Windows.Forms.Label lblActiveInfo;
         private System.Windows.Forms.Panel pnlReturnDate;
         private System.Windows.Forms.Label lblReturnDate;
@@ -78,8 +76,6 @@
             this.btnRecordReturn = new System.Windows.Forms.Button();
             this.pnlActive = new System.Windows.Forms.Panel();
             this.lblFindCheckout = new System.Windows.Forms.Label();
-            this.txtFindCheckout = new System.Windows.Forms.TextBox();
-            this.btnFindCheckout = new System.Windows.Forms.Button();
             this.lblActiveInfo = new System.Windows.Forms.Label();
             this.pnlReturnDate = new System.Windows.Forms.Panel();
             this.lblReturnDate = new System.Windows.Forms.Label();
@@ -289,41 +285,23 @@
             // lblFindCheckout
             this.lblFindCheckout.Name = "lblFindCheckout";
             this.lblFindCheckout.Location = new System.Drawing.Point(14, 12);
-            this.lblFindCheckout.Size = new System.Drawing.Size(400, 16);
+            this.lblFindCheckout.Size = new System.Drawing.Size(650, 16);
             this.lblFindCheckout.TabIndex = 14;
-            this.lblFindCheckout.Text = "FIND ACTIVE CHECKOUT (ID, BORROWER ID, OR ASSET TAG)";
+            this.lblFindCheckout.Text = "SEARCH BY CHECKOUT ID, BORROWER, EQUIPMENT OR ASSET TAG";
             this.lblFindCheckout.AutoSize = false;
             this.lblFindCheckout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblFindCheckout.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblFindCheckout.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
             this.pnlActive.Controls.Add(this.lblFindCheckout);
-            // txtFindCheckout
-            this.txtFindCheckout.Name = "txtFindCheckout";
-            this.txtFindCheckout.Location = new System.Drawing.Point(14, 30);
-            this.txtFindCheckout.Size = new System.Drawing.Size(200, 27);
-            this.txtFindCheckout.TabIndex = 15;
-            this.txtFindCheckout.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.pnlActive.Controls.Add(this.txtFindCheckout);
-            // btnFindCheckout
-            this.btnFindCheckout.Name = "btnFindCheckout";
-            this.btnFindCheckout.Location = new System.Drawing.Point(222, 28);
-            this.btnFindCheckout.Size = new System.Drawing.Size(80, 30);
-            this.btnFindCheckout.TabIndex = 16;
-            this.btnFindCheckout.Text = "Find";
-            this.btnFindCheckout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnFindCheckout.UseVisualStyleBackColor = false;
-            this.btnFindCheckout.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");this.btnFindCheckout.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");this.btnFindCheckout.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
-            this.btnFindCheckout.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.pnlActive.Controls.Add(this.btnFindCheckout);
             // lblActiveInfo
             this.lblActiveInfo.Name = "lblActiveInfo";
-            this.lblActiveInfo.Location = new System.Drawing.Point(14, 76);
-            this.lblActiveInfo.Size = new System.Drawing.Size(650, 24);
+            this.lblActiveInfo.Location = new System.Drawing.Point(14, 56);
+            this.lblActiveInfo.Size = new System.Drawing.Size(650, 52);
             this.lblActiveInfo.TabIndex = 17;
             this.lblActiveInfo.Text = "Item - Borrower - Out date - Due date";
             this.lblActiveInfo.AutoSize = false;
             this.lblActiveInfo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblActiveInfo.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.lblActiveInfo.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this.lblActiveInfo.ForeColor = System.Drawing.ColorTranslator.FromHtml("#202536");
             this.pnlActive.Controls.Add(this.lblActiveInfo);
             // pnlReturnDate
@@ -410,14 +388,14 @@
             this.colMissing.ReadOnly = false;
             this.colMissing.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             this.colStatus.Name = "colStatus";
-            this.colStatus.HeaderText = "Set status";
+            this.colStatus.HeaderText = "Next status";
             this.colStatus.FillWeight = 22F;
             this.colStatus.ReadOnly = false;
             this.colStatus.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             this.colStatus.Items.AddRange(new object[] { "Available", "Under Maintenance", "Lost" });
 
             this.dgvChecklist.Location = new System.Drawing.Point(14, 36);
-            this.dgvChecklist.Size = new System.Drawing.Size(652, 198);
+            this.dgvChecklist.Size = new System.Drawing.Size(652, 188);
             this.dgvChecklist.Name = "dgvChecklist";
             this.dgvChecklist.AllowUserToAddRows = false;
             this.dgvChecklist.AllowUserToDeleteRows = false;
@@ -434,7 +412,7 @@
             this.dgvChecklist.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] { this.colItem, this.colQty, this.colOut, this.colBack, this.colMissing, this.colStatus });
             this.pnlChecklist.Controls.Add(this.dgvChecklist);
 
-            this.lblAccessories.Location = new System.Drawing.Point(14, 244);
+            this.lblAccessories.Location = new System.Drawing.Point(14, 239);
             this.lblAccessories.AutoSize = true;
             this.lblAccessories.Text = "Accessories and components";
             this.lblAccessories.Name = "lblAccessories";
@@ -509,7 +487,7 @@
             this.lblIS.Location = new System.Drawing.Point(14, 12);
             this.lblIS.Size = new System.Drawing.Size(290, 18);
             this.lblIS.TabIndex = 26;
-            this.lblIS.Text = "ISSUE NOTES";
+            this.lblIS.Text = "RETURN ASSESSMENT";
             this.lblIS.AutoSize = false;
             this.lblIS.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblIS.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
@@ -518,7 +496,7 @@
 
             this.lblDifferences.Location = new System.Drawing.Point(14, 40);
             this.lblDifferences.AutoSize = true;
-            this.lblDifferences.Text = "Changes since checkout";
+            this.lblDifferences.Text = "Summary and changes";
             this.lblDifferences.Name = "lblDifferences";
             this.pnlIssue.Controls.Add(this.lblDifferences);
 
@@ -542,6 +520,7 @@
             this.lblIssueNotes.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
             this.pnlIssue.Controls.Add(this.lblIssueNotes);
             // txtIssueNotes
+            this.txtIssueNotes.MaxLength = 2000;
             this.txtIssueNotes.Name = "txtIssueNotes";
             this.txtIssueNotes.Location = new System.Drawing.Point(14, 242);
             this.txtIssueNotes.Size = new System.Drawing.Size(294, 116);
@@ -567,10 +546,12 @@
             this.lblPenalty.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.pnlIssue.Controls.Add(this.lblPenalty);
 
-            this.cmbActive.Location = new System.Drawing.Point(314, 30);
-            this.cmbActive.Size = new System.Drawing.Size(350, 23);
+            this.cmbActive.Location = new System.Drawing.Point(14, 30);
+            this.cmbActive.Size = new System.Drawing.Size(650, 23);
             this.cmbActive.Name = "cmbActive";
-            this.cmbActive.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbActive.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDown;
+            this.cmbActive.DropDownWidth = 820;
+            this.cmbActive.AccessibleName = "Search active checkouts";
             this.pnlActive.Controls.Add(this.cmbActive);
 
             this.btnOverdue.Location = new System.Drawing.Point(998, 20);

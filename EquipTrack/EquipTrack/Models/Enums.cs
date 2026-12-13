@@ -6,7 +6,7 @@ namespace EquipTrack.Models
 
     public enum EquipmentCondition { Excellent, Good, Fair, Damaged, Missing }
 
-    public enum ReservationStatus { Pending, Approved, Declined, Cancelled, Waitlisted, Fulfilled }
+    public enum ReservationStatus { Pending, [System.Xml.Serialization.XmlEnum("Approved")] Confirmed, Declined, Cancelled, Waitlisted, Fulfilled }
 
     public enum MaintenanceStatus { Reported, Scheduled, InProgress, Completed, Cancelled }
 }

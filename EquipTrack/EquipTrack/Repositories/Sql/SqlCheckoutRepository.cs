@@ -31,7 +31,16 @@ namespace EquipTrack.Repositories
 
         public IList<Checkout> GetActive()
         {
-            return Select("WHERE ActualReturnDate IS NULL");
+            var loans = Select("WHERE ActualReturnDate IS NULL");
+            if (loans.Count == 0) return loans;
+            var receipts = SqlDb.Query("SELECT r.CheckoutId, a.EquipmentId, a.UnitNumber FROM dbo.ReturnItemAssessment a " +
+                "JOIN dbo.ReturnRecord r ON a.ReturnRecordId=r.ReturnRecordId JOIN dbo.Checkout c ON c.CheckoutId=r.CheckoutId " +
+                "WHERE c.ActualReturnDate IS NULL", reader => new ReturnRecord
+                {
+                    CheckoutId = reader.Int("CheckoutId"),
+                    Items = { new ReturnItemAssessment { EquipmentId = reader.Int("EquipmentId"), UnitNumber = reader.Int("UnitNumber") } }
+                });
+            return ActiveLoans.Remaining(loans, receipts);
         }
 
         protected override void LoadChildren(List<Checkout> checkouts)

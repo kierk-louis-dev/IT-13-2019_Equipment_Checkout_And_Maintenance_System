@@ -11,7 +11,18 @@ namespace EquipTrack
 {
     internal static class FormNavigation
     {
-        public static bool IsLoggingOut { get; private set; }
+        public static void ShowDashboard()
+        {
+            var dashboard = new DashboardForm();
+            dashboard.FormClosed += ExitSession;
+            dashboard.Show();
+        }
+
+        // Login owns the message loop. Only closing the active page should end it.
+        private static void ExitSession(object sender, FormClosedEventArgs args)
+        {
+            Application.OpenForms.OfType<LoginForm>().FirstOrDefault()?.Close();
+        }
 
         private static readonly Dictionary<string, Type> Pages = new Dictionary<string, Type>
         {
@@ -211,7 +222,7 @@ namespace EquipTrack
             }
         }
 
-        internal static void Navigate(Form currentForm, string pageName)
+        internal static void Navigate(Form currentForm, string pageName, int? reservationId = null, int? checkoutId = null)
         {
             if (!HasAccess(pageName))
             {
@@ -234,17 +245,26 @@ namespace EquipTrack
                 return;
 
             var nextForm = (Form)Activator.CreateInstance(pageType);
-            nextForm.StartPosition = FormStartPosition.CenterScreen;
-            nextForm.FormClosed += (sender, args) =>
+            if (checkoutId.HasValue && nextForm is ReturnForm returns && !returns.LoadCheckout(checkoutId.Value))
             {
-                if (!IsLoggingOut && !currentForm.IsDisposed)
-                    currentForm.Show();
-            };
-
-            currentForm.Hide();
+                nextForm.Dispose();
+                MessageBox.Show("This checkout is no longer active.", "Return", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (reservationId.HasValue && nextForm is CheckoutForm checkout &&
+                !checkout.LoadReservation(reservationId.Value))
+            {
+                nextForm.Dispose();
+                return;
+            }
+            nextForm.StartPosition = FormStartPosition.Manual;
+            nextForm.Bounds = currentForm.WindowState == FormWindowState.Normal
+                ? currentForm.Bounds : currentForm.RestoreBounds;
+            nextForm.WindowState = currentForm.WindowState;
             nextForm.Show();
-            nextForm.BringToFront();
-            nextForm.Activate();
+            nextForm.FormClosed += ExitSession;
+            currentForm.FormClosed -= ExitSession;
+            currentForm.Close();
         }
 
         private static void AddLogoutButton(Form form)
@@ -280,15 +300,16 @@ namespace EquipTrack
                 return;
             }
 
-            IsLoggingOut = true;
             foreach (Form openForm in Application.OpenForms.Cast<Form>().ToArray())
             {
                 if (openForm != loginForm)
+                {
+                    openForm.FormClosed -= ExitSession;
                     openForm.Close();
+                }
             }
-            loginForm.ReturnToLogin();
             Session.Clear();
-            IsLoggingOut = false;
+            loginForm.ReturnToLogin();
         }
     }
 }

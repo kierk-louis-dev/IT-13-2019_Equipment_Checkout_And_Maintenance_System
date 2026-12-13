@@ -36,7 +36,7 @@ namespace EquipTrack.Repositories
             try
             {
                 using (SqlConnection connection = SqlConnectionFactory.Open())
-                using (SqlTransaction transaction = connection.BeginTransaction())
+                using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.Serializable))
                 {
                     sharedConnection = connection;
                     sharedTransaction = transaction;

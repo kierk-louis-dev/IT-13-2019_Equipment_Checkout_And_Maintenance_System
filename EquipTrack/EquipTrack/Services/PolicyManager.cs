@@ -23,6 +23,8 @@ namespace EquipTrack.Services
                 error = "The default loan period must be between 1 and 365 days.";
             else if (policy.PenaltyPerDay < 0)
                 error = "The penalty per day cannot be negative.";
+            else if (policy.ReminderIntervalDays < 1 || policy.ReminderIntervalDays > 365)
+                error = "Choose a reminder interval of 1 to 365 days.";
             else if (policy.GraceDays < 0 || policy.GraceDays > 60)
                 error = "Grace days must be between 0 and 60.";
             if (error != null)

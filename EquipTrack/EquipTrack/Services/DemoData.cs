@@ -85,18 +85,18 @@ namespace EquipTrack.Services
             int light = Item("LGT-001", "LED Light Panel", accessory, media, "Godox", "SL60W", 7500m, EquipmentStatus.Available, EquipmentCondition.Fair, 3);
 
             // ---------- borrowers: active, suspended and inactive ----------
-            int jamie = Person("BRW-1001", "Rivera, Jamie", "IT-13", "0917-555-0101", 3);
-            int morgan = Person("BRW-1002", "Santos, Morgan", "Media Studies", "0917-555-0102", 2);
-            int lee = Person("BRW-1003", "Garcia, Lee", "IT-12", "0917-555-0103", 2, true, "Unresolved damage report", admin);
-            int alex = Person("BRW-1004", "Reyes, Alex", "BSCS-21", "0917-555-0104", 3);
-            int sam = Person("BRW-1005", "Dela Cruz, Sam", "Faculty", "0917-555-0105", 5);
-            int kim = Person("BRW-1006", "Tan, Kim", "Student Council", "0917-555-0106", 3);
-            int robin = Person("BRW-1007", "Flores, Robin", "Alumni", "0917-555-0107", 2, false);
+            int jamie = Person("BRW-1001", "Rivera, Jamie", "Department of Computing Education (DCE)", "0917-555-0101", 3);
+            int morgan = Person("BRW-1002", "Santos, Morgan", "Department of Arts and Sciences Education (DASE)", "0917-555-0102", 2);
+            int lee = Person("BRW-1003", "Garcia, Lee", "Department of Computing Education (DCE)", "0917-555-0103", 2, true, "Unresolved damage report", admin);
+            int alex = Person("BRW-1004", "Reyes, Alex", "Department of Computing Education (DCE)", "0917-555-0104", 3);
+            int sam = Person("BRW-1005", "Dela Cruz, Sam", "Department of Teacher Education (DTE)", "0917-555-0105", 5);
+            int kim = Person("BRW-1006", "Tan, Kim", "Department of Business Administration Education (DBAE)", "0917-555-0106", 3);
+            int robin = Person("BRW-1007", "Flores, Robin", "Graduate School (GS)", "0917-555-0107", 2, false);
 
             // ---------- reservations: every status ----------
-            Reserve(benq, jamie, 0, 2, ReservationStatus.Approved, "Ready for pickup today");
-            Reserve(speaker, kim, 3, 4, ReservationStatus.Approved, "Foundation day program");
-            Reserve(canon, alex, 5, 6, ReservationStatus.Pending, "Documentary project");
+            Reserve(benq, jamie, 0, 2, ReservationStatus.Confirmed, "Ready for pickup today");
+            Reserve(speaker, kim, 3, 4, ReservationStatus.Confirmed, "Foundation day program");
+            Reserve(canon, alex, 5, 6, ReservationStatus.Confirmed, "Documentary project");
             Reserve(speaker, sam, 3, 4, ReservationStatus.Waitlisted, "Department seminar");
             Reserve(mic, morgan, 2, 2, ReservationStatus.Declined, "Request arrived too late");
             Reserve(lenovo, jamie, 7, 8, ReservationStatus.Cancelled, "Class moved online");

@@ -38,14 +38,15 @@ namespace EquipTrack.Repositories
 
         public static string StartupLoadError { get; private set; }
 
-        private static string DataDirectory => Path.Combine(
+        private static readonly string DataDirectory = AppContext.GetData("EquipTrack.XmlDirectory") as string ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EquipTrack");
 
         public static string DataFilePath => Path.Combine(DataDirectory, "equipment-data.xml");
 
         static InMemoryStore()
         {
-            data = Load() ?? CreateDemoData();
+            data = SnapshotReader.Read(DataFilePath, out string warning) ?? CreateDemoData();
+            StartupLoadError = warning;
             Upgrade(data);
         }
 
@@ -116,48 +117,6 @@ namespace EquipTrack.Repositories
             }
         }
 
-        private static StoreSnapshot Load()
-        {
-            if (!File.Exists(DataFilePath))
-                return null;
-
-            try
-            {
-                XDocument document = XDocument.Load(DataFilePath);
-                RenameLegacyBorrowerIds(document);
-                var serializer = new XmlSerializer(typeof(StoreSnapshot));
-                using (var reader = document.CreateReader())
-                    return (StoreSnapshot)serializer.Deserialize(reader);
-            }
-            catch (Exception ex)
-            {
-                StartupLoadError = "Saved data could not be loaded. The built-in demo data is being used. " + ex.Message;
-                try
-                {
-                    // Keep the unreadable file: the next save would otherwise overwrite it.
-                    string copy = DataFilePath + ".unreadable-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-                    File.Copy(DataFilePath, copy);
-                    StartupLoadError += Environment.NewLine + "A copy was kept at " + copy;
-                }
-                catch (Exception copyError)
-                {
-                    StartupLoadError += Environment.NewLine + "A backup copy could not be made: " + copyError.Message;
-                }
-                return null;
-            }
-        }
-
-        /// <summary>Files saved before borrowers stopped being users stored their id as UserId.</summary>
-        private static void RenameLegacyBorrowerIds(XDocument document)
-        {
-            foreach (XElement borrower in document.Descendants("Borrower").ToList())
-            {
-                XElement oldId = borrower.Element("UserId");
-                if (oldId != null && borrower.Element("BorrowerId") == null)
-                    oldId.Name = "BorrowerId";
-            }
-        }
-
         /// <summary>Adds what older files do not have: categories, locations, users and a policy.</summary>
         private static void Upgrade(StoreSnapshot store)
         {
@@ -220,9 +179,9 @@ namespace EquipTrack.Repositories
             });
             store.Borrowers.AddRange(new[]
             {
-                new Borrower { BorrowerId = 1, BorrowerCode = "BRW-1001", FullName = "Rivera, Jamie", DepartmentOrClass = "IT-13", ContactNumber = "0917-555-0101", BorrowingLimit = 3 },
-                new Borrower { BorrowerId = 2, BorrowerCode = "BRW-1002", FullName = "Santos, Morgan", DepartmentOrClass = "Media Studies", ContactNumber = "0917-555-0102", BorrowingLimit = 2 },
-                new Borrower { BorrowerId = 3, BorrowerCode = "BRW-1003", FullName = "Garcia, Lee", DepartmentOrClass = "IT-12", ContactNumber = "0917-555-0103", BorrowingLimit = 2, IsEligible = false, SuspensionReason = "Unresolved damage report" }
+                new Borrower { BorrowerId = 1, BorrowerCode = "BRW-1001", FullName = "Rivera, Jamie", DepartmentOrClass = "Department of Computing Education (DCE)", ContactNumber = "0917-555-0101", BorrowingLimit = 3 },
+                new Borrower { BorrowerId = 2, BorrowerCode = "BRW-1002", FullName = "Santos, Morgan", DepartmentOrClass = "Department of Arts and Sciences Education (DASE)", ContactNumber = "0917-555-0102", BorrowingLimit = 2 },
+                new Borrower { BorrowerId = 3, BorrowerCode = "BRW-1003", FullName = "Garcia, Lee", DepartmentOrClass = "Department of Computing Education (DCE)", ContactNumber = "0917-555-0103", BorrowingLimit = 2, IsEligible = false, SuspensionReason = "Unresolved damage report" }
             });
             store.Reservations.Add(new Reservation { ReservationId = 1, EquipmentId = 1, BorrowerId = 1, PickupDate = DateTime.Today.AddDays(2), ReturnDate = DateTime.Today.AddDays(4), Status = ReservationStatus.Pending, Notes = "Class presentation" });
             store.Checkouts.Add(new Checkout
@@ -249,5 +208,51 @@ namespace EquipTrack.Repositories
             store.DamageReports.Add(new DamageReport { DamageReportId = 1, EquipmentId = 3, CheckoutId = 1000, Description = "Cracked lens cover", ReportedAt = DateTime.Today.AddDays(-13) });
             return store;
         }
+    }
+    internal static class SnapshotReader
+    {
+        internal static StoreSnapshot Read(string path, out string warning)
+        {
+            warning = null;
+            if (!File.Exists(path))
+                return null;
+
+            try
+            {
+                XDocument document = XDocument.Load(path);
+                RenameLegacyBorrowerIds(document);
+                var serializer = new XmlSerializer(typeof(StoreSnapshot));
+                using (var reader = document.CreateReader())
+                    return (StoreSnapshot)serializer.Deserialize(reader);
+            }
+            catch (Exception ex)
+            {
+                warning = "Saved data could not be loaded. The built-in demo data is being used. " + ex.Message;
+                try
+                {
+                    // Keep the unreadable file: the next save would otherwise overwrite it.
+                    string copy = path + ".unreadable-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                    File.Copy(path, copy);
+                    warning += Environment.NewLine + "A copy was kept at " + copy;
+                }
+                catch (Exception copyError)
+                {
+                    warning += Environment.NewLine + "A backup copy could not be made: " + copyError.Message;
+                }
+                return null;
+            }
+        }
+
+        /// <summary>Files saved before borrowers stopped being users stored their id as UserId.</summary>
+        private static void RenameLegacyBorrowerIds(XDocument document)
+        {
+            foreach (XElement borrower in document.Descendants("Borrower").ToList())
+            {
+                XElement oldId = borrower.Element("UserId");
+                if (oldId != null && borrower.Element("BorrowerId") == null)
+                    oldId.Name = "BorrowerId";
+            }
+        }
+
     }
 }

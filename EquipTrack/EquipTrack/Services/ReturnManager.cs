@@ -22,6 +22,8 @@ namespace EquipTrack.Services
 
     public sealed class ReturnLine
     {
+        public int UnitNumber { get; set; }
+        public bool StillOut { get; set; }
         public int EquipmentId { get; set; }
         public EquipmentCondition Condition { get; set; }
         public bool Missing { get; set; }
@@ -61,16 +63,23 @@ namespace EquipTrack.Services
                 : active.Where(item => item.Items.Any(line => line.EquipmentId == equipment.EquipmentId)).ToList();
         }
 
-        /// <summary>Days past the due date after the grace period; zero means not overdue.</summary>
+        /// <summary>Calendar days late. Grace days affect the penalty only.</summary>
         public int OverdueDays(Checkout checkout, DateTime asOf)
         {
-            int late = (asOf.Date - checkout.DueDate.Date).Days;
-            return Math.Max(0, late - Math.Max(0, WorkflowData.CurrentPolicy().GraceDays));
+            return checkout.OverdueDays(asOf);
         }
 
         public decimal Penalty(Checkout checkout, DateTime asOf)
         {
-            return OverdueDays(checkout, asOf) * WorkflowData.CurrentPolicy().PenaltyPerDay;
+            return Penalty(checkout, asOf, out _);
+        }
+
+        public decimal Penalty(Checkout checkout, DateTime asOf, out int days)
+        {
+            Policy policy = WorkflowData.CurrentPolicy();
+            int late = (asOf.Date - checkout.DueDate.Date).Days;
+            days = Math.Max(0, late - Math.Max(0, policy.GraceDays));
+            return days * policy.PenaltyPerDay;
         }
 
         public IList<Checkout> OverdueCheckouts()
@@ -82,6 +91,13 @@ namespace EquipTrack.Services
         {
             return WorkflowData.Reminders.GetAll().Where(item => item.CheckoutId == checkoutId)
                 .OrderByDescending(item => item.SentAt).ToList();
+        }
+
+        public DateTime NextReminder(Checkout checkout)
+        {
+            var last = Reminders(checkout.CheckoutId).FirstOrDefault();
+            return last == null ? checkout.DueDate.Date.AddDays(1)
+                : last.SentAt.Date.AddDays(WorkflowData.CurrentPolicy().ReminderIntervalDays);
         }
 
         public bool RecordReminder(int checkoutId, string note, out string error)
@@ -114,6 +130,22 @@ namespace EquipTrack.Services
             return error == null;
         }
 
+        private static bool CompleteAssessment(Checkout checkout, IList<ReturnLine> lines)
+        {
+            if (lines.Count == 0 || lines.Any(l => l == null)) return false;
+            var groups = lines.ToLookup(line => line.EquipmentId);
+            if (groups.Count != checkout.Items.Count) return false;
+            foreach (var item in checkout.Items)
+            {
+                var numbers = groups[item.EquipmentId].Select(line => line.UnitNumber).OrderBy(n => n).ToArray();
+                // Existing service clients can still apply one assessment to the whole line.
+                if (numbers.Length == 1 && numbers[0] == 0 && item.OutstandingNumbers == null &&
+                    !groups[item.EquipmentId].First().StillOut) continue;
+                if (!numbers.SequenceEqual(item.OutstandingNumbers ?? Enumerable.Range(1, item.Quantity).ToArray())) return false;
+            }
+            return true;
+        }
+
         public bool Validate(Checkout checkout, DateTime returnedAt, IList<ReturnLine> lines, string notes, out string error)
         {
             error = null;
@@ -127,23 +159,26 @@ namespace EquipTrack.Services
                 error = "The return date cannot be earlier than the checkout date.";
             else if (returnedAt.Date > DateTime.Today)
                 error = "The return date cannot be in the future.";
-            else if (lines == null || !checkout.Items.Select(item => item.EquipmentId).OrderBy(id => id)
-                .SequenceEqual(lines.Select(line => line.EquipmentId).OrderBy(id => id)))
+            else if (lines == null || !CompleteAssessment(checkout, lines))
                 error = "Review the condition of every checked-out item.";
-            else if (lines.Any(line => !line.Missing && line.Condition == EquipmentCondition.Missing))
+            else if (lines.All(line => line.StillOut))
+                error = "Return or report at least one unit.";
+            else if (lines.Any(line => line.StillOut && line.Missing))
+                error = "A unit cannot be both still out and lost.";
+            else if (lines.Any(line => !line.StillOut && !line.Missing && line.Condition == EquipmentCondition.Missing))
                 error = "Tick Missing for an item that was not brought back.";
             else if (lines.Any(line => line.Missing != (line.NewStatus == EquipmentStatus.Lost)))
                 error = "A missing item must be set to Lost, and only a missing item can be Lost.";
-            else if (lines.Any(line => !line.Missing && line.Condition == EquipmentCondition.Damaged &&
+            else if (lines.Any(line => !line.StillOut && !line.Missing && line.Condition == EquipmentCondition.Damaged &&
                 line.NewStatus != EquipmentStatus.UnderMaintenance))
                 error = "A damaged item must be set to Under Maintenance.";
             else if (lines.Any(line => line.NewStatus != EquipmentStatus.Available &&
                 line.NewStatus != EquipmentStatus.UnderMaintenance && line.NewStatus != EquipmentStatus.Lost))
                 error = "Set each item to Available, Under Maintenance, or Lost.";
-            else if (lines.Any(line => !line.Missing && line.Accessories.Any(a => a.Result == AccessoryResult.NotChecked)))
+            else if (lines.Any(line => !line.StillOut && !line.Missing && line.Accessories.Any(a => a.Result == AccessoryResult.NotChecked)))
                 error = "Mark every issued accessory as Returned or Missing.";
             else if (string.IsNullOrWhiteSpace(notes) &&
-                lines.Any(line => line.Missing || line.Condition == EquipmentCondition.Damaged))
+                lines.Any(line => !line.StillOut && (line.Missing || line.Condition == EquipmentCondition.Damaged)))
                 error = "Add a short note describing the damage or loss.";
             return error == null;
         }
@@ -152,7 +187,7 @@ namespace EquipTrack.Services
             string photoPath, out decimal penalty, out string error)
         {
             penalty = 0m;
-            Checkout current = WorkflowData.Checkouts.GetById(checkoutId);
+            Checkout current = ActiveCheckouts().FirstOrDefault(c => c.CheckoutId == checkoutId);
             if (!Validate(current, returnedAt, lines, notes, out error))
                 return false;
 
@@ -164,14 +199,19 @@ namespace EquipTrack.Services
                 storedPhoto = StorePhoto(checkoutId, photoPath);
                 WorkflowData.RunInTransaction(() =>
                 {
-                    Checkout checkout = WorkflowData.Checkouts.GetById(checkoutId);
+                    Checkout checkout = ActiveCheckouts().FirstOrDefault(c => c.CheckoutId == checkoutId);
                     string reason;
                     if (!Validate(checkout, returnedAt, lines, notes, out reason))
                     {
                         failure = reason;
                         return;
                     }
-                    charged = Save(checkout, returnedAt, lines, (notes ?? string.Empty).Trim(), storedPhoto);
+                    if (WorkflowData.Returns.GetAll().Any(r => r.CheckoutId == checkoutId && r.ReturnedAt.Date > returnedAt.Date))
+                    {
+                        failure = "Choose a date on or after the previous partial return.";
+                        return;
+                    }
+                    charged = Save(WorkflowData.Checkouts.GetById(checkoutId), returnedAt, lines, (notes ?? string.Empty).Trim(), storedPhoto);
                 });
             }
             catch (Exception ex)
@@ -191,15 +231,21 @@ namespace EquipTrack.Services
 
         private decimal Save(Checkout checkout, DateTime returnedAt, IList<ReturnLine> lines, string notes, string photo)
         {
-            checkout.ActualReturnDate = returnedAt;
-            checkout.PenaltyAmount = Penalty(checkout, returnedAt);
-            WorkflowData.Checkouts.Update(checkout);
+            var deferred = lines.Where(l => l.StillOut).ToLookup(l => l.EquipmentId);
+            if (deferred.Count == 0)
+            {
+                checkout.ActualReturnDate = returnedAt;
+                checkout.PenaltyAmount = Penalty(checkout, returnedAt);
+                WorkflowData.Checkouts.Update(checkout);
+            }
+            lines = lines.Where(l => !l.StillOut).ToList();
 
             var missingList = new List<string>();
             var issues = new List<string>();
             var record = new ReturnRecord
             {
                 CheckoutId = checkout.CheckoutId,
+                ReceivedByUserId = Session.CurrentUserId,
                 ReturnedAt = returnedAt,
                 ReturnedCondition = lines.Max(line => line.Missing ? EquipmentCondition.Missing : line.Condition),
                 Notes = notes,
@@ -207,12 +253,14 @@ namespace EquipTrack.Services
                 RequiresMaintenance = lines.Any(line => line.NewStatus == EquipmentStatus.UnderMaintenance)
             };
 
+            var assets = checkout.Items.ToDictionary(i => i.EquipmentId, i => WorkflowData.Equipment.GetById(i.EquipmentId));
             foreach (ReturnLine line in lines)
             {
                 CheckoutItem item = checkout.Items.First(entry => entry.EquipmentId == line.EquipmentId);
-                Equipment equipment = WorkflowData.Equipment.GetById(line.EquipmentId);
+                Equipment equipment = assets[line.EquipmentId];
                 if (equipment == null)
                     throw new InvalidOperationException("Equipment #" + line.EquipmentId + " was not found.");
+                string unit = line.UnitNumber > 0 ? "Unit " + line.UnitNumber + ". " : "";
                 EquipmentCondition condition = line.Missing ? EquipmentCondition.Missing : line.Condition;
                 IList<string> lost = line.Missing ? new List<string>()
                     : line.Accessories.Where(a => a.Result == AccessoryResult.Missing).Select(a => a.Name).ToList();
@@ -220,6 +268,7 @@ namespace EquipTrack.Services
                 record.Items.Add(new ReturnItemAssessment
                 {
                     EquipmentId = line.EquipmentId,
+                    UnitNumber = line.UnitNumber,
                     ConditionAtReturn = condition,
                     Missing = line.Missing
                 });
@@ -227,8 +276,7 @@ namespace EquipTrack.Services
                 var problems = new List<string>();
                 if (line.Missing)
                 {
-                    problems.Add("Item not returned (" + item.Quantity + " unit(s)).");
-                    missingList.Add(equipment.Name);
+                    problems.Add("Item not returned (" + (line.UnitNumber > 0 ? 1 : item.Quantity) + " unit(s)).");
                     issues.Add("Loss");
                 }
                 else if (condition == EquipmentCondition.Damaged)
@@ -242,7 +290,7 @@ namespace EquipTrack.Services
                     missingList.Add(equipment.Name + ": " + string.Join(", ", lost));
                     issues.Add("Missing accessory");
                 }
-                string detail = string.Join(" ", problems);
+                string detail = unit + string.Join(" ", problems);
 
                 WorkflowData.ConditionReports.Add(new ConditionReport
                 {
@@ -263,57 +311,64 @@ namespace EquipTrack.Services
                         ReportedAt = returnedAt
                     });
 
-                UpdateEquipment(equipment, item, line, condition, checkout.CheckoutId, returnedAt, (detail + " " + notes).Trim());
             }
 
+            string borrower = EquipmentHistoryManager.BorrowerLabel(checkout.BorrowerId);
+            foreach (var group in lines.GroupBy(line => line.EquipmentId))
+            {
+                var item = checkout.Items.Single(entry => entry.EquipmentId == group.Key);
+                UpdateEquipment(assets[group.Key], item, group.ToList(), checkout.CheckoutId, borrower, returnedAt, notes, deferred[group.Key].Count());
+            }
             record.IssueType = issues.Count == 0 ? "No issue" : string.Join(", ", issues.Distinct());
             record.MissingAccessories = string.Join("; ", missingList);
+            record.ReceiptText = ReturnReceipt.BuildBody(record, checkout, lines);
             WorkflowData.Returns.Add(record);
             return checkout.PenaltyAmount;
         }
 
-        private static void UpdateEquipment(Equipment equipment, CheckoutItem item, ReturnLine line, EquipmentCondition condition,
-            int checkoutId, DateTime returnedAt, string detail)
+        private static void UpdateEquipment(Equipment equipment, CheckoutItem item, IList<ReturnLine> units,
+            int checkoutId, string borrower, DateTime returnedAt, string notes, int deferred)
         {
-            EquipmentStatus oldStatus = equipment.Status;
-            EquipmentCondition oldCondition = equipment.Condition;
+            int id = equipment.EquipmentId;
+            var oldStatus = equipment.Status;
+            var oldCondition = equipment.Condition;
             int oldQuantity = equipment.Quantity;
+            int multiplier = units[0].UnitNumber == 0 ? item.Quantity : 1;
+            int lost = units.Count(u => u.Missing) * multiplier;
+            int repair = units.Count(u => u.NewStatus == EquipmentStatus.UnderMaintenance) * multiplier;
             string why = "Return of checkout #" + checkoutId;
+            string outcome = (units.Count * multiplier - lost - repair) + " to stock, " + repair + " for service, " + lost + " lost";
+            EquipmentHistoryManager.Log(id, "Custody return", borrower, outcome, why);
 
-            // Losing some units of a stocked item lowers the count; the remaining units stay usable.
-            bool partialLoss = line.Missing && equipment.Quantity > item.Quantity;
-            if (partialLoss)
-                equipment.Quantity -= item.Quantity;
-            else
-                equipment.Condition = condition;
+            // A fully lost asset retains its historical quantity and is excluded by status.
+            bool allLost = lost == oldQuantity;
+            if (!allLost) equipment.Quantity -= lost;
+            var usable = units.Where(u => u.NewStatus == EquipmentStatus.Available).ToList();
+            if (allLost) equipment.Condition = EquipmentCondition.Missing;
+            else if (usable.Count > 0) equipment.Condition = usable.Max(u => u.Condition);
+            else if (repair == equipment.Quantity) equipment.Condition = units.Where(u => !u.Missing).Max(u => u.Condition);
 
-            int stillOut = WorkflowData.Checkouts.GetActive().Where(entry => entry.CheckoutId != checkoutId)
-                .SelectMany(entry => entry.Items).Where(entry => entry.EquipmentId == equipment.EquipmentId)
-                .Sum(entry => entry.Quantity);
-            EquipmentStatus offLoan = stillOut >= equipment.Quantity ? EquipmentStatus.CheckedOut : EquipmentStatus.Available;
-            // What the item would be without this loan. A status set for another reason is kept.
-            EquipmentStatus previous = oldStatus == EquipmentStatus.CheckedOut || oldStatus == EquipmentStatus.Available ||
-                oldStatus == EquipmentStatus.Reserved ? offLoan : oldStatus;
-
-            if (line.NewStatus == EquipmentStatus.Lost)
-                equipment.Status = partialLoss ? previous : EquipmentStatus.Lost;
-            else if (line.NewStatus == EquipmentStatus.UnderMaintenance)
+            int stillOut = deferred + WorkflowData.Checkouts.GetActive().Where(entry => entry.CheckoutId != checkoutId)
+                .SelectMany(entry => entry.Items).Where(entry => entry.EquipmentId == id).Sum(entry => entry.Quantity);
+            var normal = stillOut >= equipment.Quantity ? EquipmentStatus.CheckedOut : EquipmentStatus.Available;
+            if (repair > 0)
             {
-                equipment.Status = EquipmentStatus.UnderMaintenance;
-                if (!WorkflowData.Maintenance.GetAll().Any(request => request.EquipmentId == equipment.EquipmentId &&
-                    ReservationManager.IsActiveMaintenance(request)))
-                    WorkflowData.Maintenance.Add(new MaintenanceRequest
-                    {
-                        EquipmentId = equipment.EquipmentId,
-                        IssueDescription = detail.Length == 0 ? "Sent to maintenance during return." : detail,
-                        EquipmentStatusBeforeMaintenance = previous,
-                        Status = MaintenanceStatus.Reported,
-                        ReportedAt = returnedAt
-                    });
+                string description = why + ", " + repair + " unit(s) for service. " + notes;
+                var job = new MaintenanceRequest
+                {
+                    EquipmentId = id, AffectedUnits = repair,
+                    IssueDescription = description.Substring(0, Math.Min(1000, description.Length)),
+                    EquipmentStatusBeforeMaintenance = normal,
+                    Status = MaintenanceStatus.Reported, ReportedAt = returnedAt
+                };
+                WorkflowData.Maintenance.Add(job);
+                EquipmentHistoryManager.Log(id, "Work order", "", "Reported", why + ", order #" + job.MaintenanceRequestId);
             }
-            else
-                equipment.Status = previous;
-
+            var open = WorkflowData.Maintenance.GetAll().Where(order => order.EquipmentId == id &&
+                MaintenanceManager.Blocks(order, DateTime.Today)).ToList();
+            bool blocked = open.Any(order => !order.AffectedUnits.HasValue) ||
+                open.Sum(order => order.AffectedUnits ?? 0) >= equipment.Quantity;
+            equipment.Status = allLost ? EquipmentStatus.Lost : blocked ? EquipmentStatus.UnderMaintenance : normal;
             WorkflowData.Equipment.Update(equipment);
             if (oldStatus != equipment.Status)
                 EquipmentHistoryManager.Log(equipment.EquipmentId, "Status", oldStatus.ToString(), equipment.Status.ToString(), why);

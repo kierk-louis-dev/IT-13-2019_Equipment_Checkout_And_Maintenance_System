@@ -13,6 +13,12 @@ classDiagram
         +string PasswordSalt
         +CanManageEquipment() bool
     }
+    class Admin {
+        +CanManageEquipment() bool
+    }
+    class Staff {
+        +CanManageEquipment() bool
+    }
     class Borrower {
         +int BorrowerId
         +string BorrowerCode
@@ -101,6 +107,8 @@ classDiagram
         +int CheckoutId
         +DateTime ReturnedAt
         +EquipmentCondition ReturnedCondition
+        +int? ReceivedByUserId
+        +string ReceiptText
         +string IssueType
         +string MissingAccessories
         +string Notes
@@ -109,6 +117,7 @@ classDiagram
         +List~ReturnItemAssessment~ Items
     }
     class ReturnItemAssessment {
+        +int UnitNumber
         +int EquipmentId
         +EquipmentCondition ConditionAtReturn
         +bool Missing
@@ -141,6 +150,7 @@ classDiagram
         +int UserId
     }
     class MaintenanceRequest {
+        +int? AffectedUnits
         +int MaintenanceRequestId
         +int EquipmentId
         +string IssueDescription
@@ -175,6 +185,7 @@ classDiagram
         +DateTime ChangedAt
     }
     class Policy {
+        +int ReminderIntervalDays
         +int PolicyId
         +int DefaultBorrowingLimit
         +int DefaultLoanDays
@@ -189,7 +200,7 @@ classDiagram
     Borrower "1" --> "*" Checkout
     Checkout "1" --> "*" CheckoutItem
     ReturnRecord "1" --> "*" ReturnItemAssessment
-    Checkout "1" --> "0..1" ReturnRecord
+    Checkout "1" --> "*" ReturnRecord
     MaintenanceRequest "1" --> "0..1" MaintenanceRecord
     Equipment "1" --> "*" EquipmentHistory
     Equipment "1" --> "*" MaintenanceRequest
@@ -210,6 +221,54 @@ classDiagram
         +Add(T)
         +Update(T)
     }
+    class UserManager {
+        +Authenticate()
+        +AddStaff()
+        +ResetPassword()
+    }
+    class BorrowerManager {
+        +Save()
+        +StandingHistory()
+    }
+    class EquipmentManager {
+        +Search()
+        +SaveEquipment()
+        +AdjustQuantity()
+        +Retire()
+    }
+    class ReservationManager {
+        +Search()
+        +Save()
+        +Confirm()
+        +Decline()
+        +FreeUnits()
+    }
+    class CheckoutManager {
+        +Validate()
+        +CompleteCheckout()
+    }
+    class ReturnManager {
+        +RecordReturn()
+        +RecordReminder()
+        +NextReminder()
+        +Resolve()
+    }
+    class MaintenanceManager {
+        +Create()
+        +UpdateStatus()
+        +RecordsFor()
+    }
+    class ReportManager {
+        +Build()
+        +OverdueCheckouts()
+    }
+    LoginForm --> UserManager
+    EquipmentForm --> EquipmentManager
+    CheckoutForm --> CheckoutManager
+    CheckoutManager --> ReservationManager
+    ReturnForm --> ReturnManager
+    MaintenanceForm --> MaintenanceManager
+    ReportsForm --> ReportManager
     Forms --> Managers
     Managers --> RepositoryFactory
     RepositoryFactory --> IRepository~T~
@@ -218,4 +277,4 @@ classDiagram
     Managers --> EquipmentHistoryManager
 ```
 
-Managers: UserManager, PolicyManager, BorrowerManager, EquipmentManager, EquipmentCategoryManager, LocationManager, MaintenanceManager, ReportManager, ReservationManager, CheckoutManager, ReturnManager (placeholder), EquipmentHistoryManager. `IPolicyRepository` has `Get()` and `Save(Policy)` instead of the generic methods.
+Managers: UserManager, PolicyManager, BorrowerManager, EquipmentManager, EquipmentCategoryManager, LocationManager, MaintenanceManager, ReportManager, ReservationManager, CheckoutManager, ReturnManager, EquipmentHistoryManager. `IPolicyRepository` has `Get()` and `Save(Policy)` instead of the generic methods.

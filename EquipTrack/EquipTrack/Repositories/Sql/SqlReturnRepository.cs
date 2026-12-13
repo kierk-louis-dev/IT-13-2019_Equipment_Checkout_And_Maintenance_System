@@ -9,7 +9,7 @@ namespace EquipTrack.Repositories
     {
         protected override string SelectSql =>
             "SELECT ReturnRecordId, CheckoutId, ReturnedAt, ReturnedCondition, IssueType, MissingAccessories, Notes, " +
-            "PhotoPath, RequiresMaintenance FROM dbo.ReturnRecord";
+            "PhotoPath, RequiresMaintenance, ReceivedByUserId, ReceiptText FROM dbo.ReturnRecord";
 
         protected override string IdColumn => "ReturnRecordId";
 
@@ -19,6 +19,8 @@ namespace EquipTrack.Repositories
             {
                 ReturnRecordId = reader.Int("ReturnRecordId"),
                 CheckoutId = reader.Int("CheckoutId"),
+                ReceivedByUserId = reader.IntOrNull("ReceivedByUserId"),
+                ReceiptText = reader.Text("ReceiptText"),
                 ReturnedAt = reader.Date("ReturnedAt"),
                 ReturnedCondition = reader.Enum<EquipmentCondition>("ReturnedCondition"),
                 IssueType = reader.Text("IssueType"),
@@ -34,7 +36,7 @@ namespace EquipTrack.Repositories
             if (records.Count == 0)
                 return;
 
-            const string select = "SELECT ReturnRecordId, EquipmentId, ConditionAtReturn, Missing FROM dbo.ReturnItemAssessment";
+            const string select = "SELECT ReturnRecordId, EquipmentId, UnitNumber, ConditionAtReturn, Missing FROM dbo.ReturnItemAssessment";
             var rows = records.Count == 1
                 ? SqlDb.Query(select + " WHERE ReturnRecordId = @RecordId ORDER BY ReturnItemAssessmentId", MapItem,
                     SqlDb.P("@RecordId", records[0].ReturnRecordId))
@@ -50,6 +52,7 @@ namespace EquipTrack.Repositories
             return new KeyValuePair<int, ReturnItemAssessment>(reader.Int("ReturnRecordId"), new ReturnItemAssessment
             {
                 EquipmentId = reader.Int("EquipmentId"),
+                UnitNumber = reader.Int("UnitNumber"),
                 ConditionAtReturn = reader.Enum<EquipmentCondition>("ConditionAtReturn"),
                 Missing = reader.Bool("Missing")
             });
@@ -61,8 +64,8 @@ namespace EquipTrack.Repositories
             {
                 item.ReturnRecordId = SqlDb.Insert(
                     "INSERT INTO dbo.ReturnRecord (CheckoutId, ReturnedAt, ReturnedCondition, IssueType, MissingAccessories, " +
-                    "Notes, PhotoPath, RequiresMaintenance) OUTPUT INSERTED.ReturnRecordId VALUES (@CheckoutId, @ReturnedAt, " +
-                    "@Condition, @IssueType, @Missing, @Notes, @PhotoPath, @RequiresMaintenance)",
+                    "Notes, PhotoPath, RequiresMaintenance, ReceivedByUserId, ReceiptText) OUTPUT INSERTED.ReturnRecordId VALUES (@CheckoutId, @ReturnedAt, " +
+                    "@Condition, @IssueType, @Missing, @Notes, @PhotoPath, @RequiresMaintenance, @ReceivedBy, @Receipt)",
                     Parameters(item));
                 SaveItems(item);
             });
@@ -81,7 +84,7 @@ namespace EquipTrack.Repositories
             });
         }
 
-        // Assessments are matched on (ReturnRecordId, EquipmentId). They are added or updated, never deleted.
+        // Assessments are matched on (ReturnRecordId, EquipmentId, UnitNumber). They are added or updated, never deleted.
         private static void SaveItems(ReturnRecord record)
         {
             if (record.Items == null)
@@ -90,10 +93,11 @@ namespace EquipTrack.Repositories
             {
                 SqlDb.Execute(
                     "UPDATE dbo.ReturnItemAssessment SET ConditionAtReturn = @Condition, Missing = @Missing " +
-                    "WHERE ReturnRecordId = @RecordId AND EquipmentId = @EquipmentId; " +
-                    "IF @@ROWCOUNT = 0 INSERT INTO dbo.ReturnItemAssessment (ReturnRecordId, EquipmentId, ConditionAtReturn, Missing) " +
-                    "VALUES (@RecordId, @EquipmentId, @Condition, @Missing);",
+                    "WHERE ReturnRecordId = @RecordId AND EquipmentId = @EquipmentId AND UnitNumber = @Unit; " +
+                    "IF @@ROWCOUNT = 0 INSERT INTO dbo.ReturnItemAssessment (ReturnRecordId, EquipmentId, UnitNumber, ConditionAtReturn, Missing) " +
+                    "VALUES (@RecordId, @EquipmentId, @Unit, @Condition, @Missing);",
                     SqlDb.P("@RecordId", record.ReturnRecordId),
+                    SqlDb.P("@Unit", line.UnitNumber),
                     SqlDb.P("@EquipmentId", line.EquipmentId),
                     SqlDb.P("@Condition", line.ConditionAtReturn.ToString()),
                     SqlDb.P("@Missing", line.Missing));
@@ -106,6 +110,8 @@ namespace EquipTrack.Repositories
             {
                 SqlDb.P("@Id", item.ReturnRecordId),
                 SqlDb.P("@CheckoutId", item.CheckoutId),
+                SqlDb.P("@ReceivedBy", SqlDb.Ref(item.ReceivedByUserId)),
+                SqlDb.P("@Receipt", item.ReceiptText),
                 SqlDb.P("@ReturnedAt", item.ReturnedAt),
                 SqlDb.P("@Condition", item.ReturnedCondition.ToString()),
                 SqlDb.P("@IssueType", item.IssueType),

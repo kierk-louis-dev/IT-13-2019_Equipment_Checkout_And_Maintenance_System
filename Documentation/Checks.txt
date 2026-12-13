@@ -1,0 +1,130 @@
+PASS T01 T02 roles
+PASS T03
+PASS T04
+PASS T05
+PASS Add staff
+PASS T06
+PASS T07
+PASS T08 policy
+PASS T09 session
+PASS T11
+PASS T10
+PASS T12
+PASS T13
+PASS T14
+PASS T18
+PASS T19
+PASS T22
+PASS Acquisition
+PASS T23
+PASS T20
+PASS T21
+PASS T24
+PASS T25
+PASS T26
+PASS T29
+PASS T30
+PASS T31
+PASS Only staff and admin can sign in
+PASS T15
+PASS T16
+PASS T33
+PASS Future booking
+PASS Protect future commitments
+PASS Cancel future
+PASS T32
+PASS Duplicate
+PASS T34
+PASS Partial checkout
+PASS T36
+PASS T28
+PASS T46 report 0
+PASS T46 report 1
+PASS T46 report 2
+PASS T46 report 3
+PASS T46 report 4
+PASS T46 report 5
+PASS T46 report 6
+PASS T46 report 7
+PASS T47 T49 filtered quantities
+PASS T37
+PASS T35
+PASS T38
+PASS T39
+PASS T44
+PASS T40
+PASS T53
+PASS Start
+PASS T42
+PASS T41
+PASS T45
+PASS T43
+PASS Review button
+PASS Pending hold
+PASS Decline releases units
+PASS Approval
+PASS Edit reservation
+PASS Reservation and custody history
+PASS Future maintenance available before start
+PASS Maintenance boundary
+PASS End future maintenance
+PASS Start staggered checkout
+PASS Open staggered checkout
+PASS Defer third unit
+PASS Four in and one still out
+PASS Reject repeated submission
+PASS Reload partial
+PASS Finish partial
+PASS Staggered unit-days
+PASS Issue mixed lot
+PASS Mixed lot loaded
+PASS Five independent checklist rows
+PASS Reject incomplete return
+PASS Mixed return
+PASS Persist per-unit outcomes
+PASS Mixed capacity
+PASS Damaged unit held until repaired
+PASS Issue five for loss
+PASS Four returned, one lost
+PASS T27
+PASS Long standing history
+PASS T54 fresh process
+PASS T55 startup
+PASS T54
+PASS T48
+PASS T47 excluded
+PASS T49 status
+PASS History
+PASS T08 form
+PASS T09 window
+PASS T09 credentials
+PASS Reminder policy
+PASS Calendar overdue within grace period
+PASS Next reminder
+PASS Admin reminder field
+PASS Reminder dates visible
+PASS T17
+PASS T02 inventory controls Admin
+PASS T01 T02 navigation Admin
+PASS T52
+PASS T02 inventory controls Staff
+PASS T01 T02 navigation Staff
+PASS T52
+PASS T46 grid 7
+PASS T46 grid 6
+PASS T46 grid 5
+PASS T46 grid 4
+PASS T46 grid 3
+PASS T46 grid 2
+PASS T46 grid 1
+PASS T46 grid 0
+PASS T48 inline warning
+PASS T50 headers
+PASS T50 row
+PASS T50 row
+PASS T50 row
+PASS T50 row
+PASS T50 row
+PASS T50 EOF
+PASS T51
+PASS T55

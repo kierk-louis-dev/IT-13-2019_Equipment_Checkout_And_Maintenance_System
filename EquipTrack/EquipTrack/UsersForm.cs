@@ -12,6 +12,7 @@ namespace EquipTrack
         private readonly UserManager manager = new UserManager();
         private readonly PolicyManager policyManager = new PolicyManager();
         private User selected;
+        private readonly NumericUpDown interval = new NumericUpDown { Name = "numReminderInterval", Minimum = 1, Maximum = 365, Width = 112, Left = 720, Top = 70 };
 
         public UsersForm()
         {
@@ -19,6 +20,9 @@ namespace EquipTrack
             if (FormNavigation.IsDesignTime(this))
                 return;
 
+            lblGrace.Width = numGrace.Width = 88;
+            pnlPolicy.Controls.Add(new Label { Text = "Remind every (days)", Left = 720, Top = 48, AutoSize = true });
+            pnlPolicy.Controls.Add(interval);
             Dialogs.StyleGrid(grid);
             grid.Columns.Add("Username", "Username");
             grid.Columns.Add("FullName", "Full name");
@@ -130,6 +134,7 @@ namespace EquipTrack
             numLimit.Value = Math.Max(numLimit.Minimum, Math.Min(numLimit.Maximum, policy.DefaultBorrowingLimit));
             numLoanDays.Value = Math.Max(numLoanDays.Minimum, Math.Min(numLoanDays.Maximum, policy.DefaultLoanDays));
             numPenalty.Value = Math.Max(numPenalty.Minimum, Math.Min(numPenalty.Maximum, policy.PenaltyPerDay));
+            interval.Value = policy.ReminderIntervalDays;
             numGrace.Value = Math.Max(numGrace.Minimum, Math.Min(numGrace.Maximum, policy.GraceDays));
         }
 
@@ -139,6 +144,7 @@ namespace EquipTrack
             policy.DefaultBorrowingLimit = (int)numLimit.Value;
             policy.DefaultLoanDays = (int)numLoanDays.Value;
             policy.PenaltyPerDay = numPenalty.Value;
+            policy.ReminderIntervalDays = (int)interval.Value;
             policy.GraceDays = (int)numGrace.Value;
             string error;
             if (!policyManager.Save(policy, out error))

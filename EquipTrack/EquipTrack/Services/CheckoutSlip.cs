@@ -15,8 +15,12 @@ namespace EquipTrack.Services
             if (checkout == null)
                 throw new InvalidOperationException("Checkout #" + checkoutId + " was not found.");
 
-            IList<string> lines = BuildLines(checkout);
-            var document = new PrintDocument { DocumentName = "EquipTrack checkout " + checkoutId };
+            return CreateDocument("EquipTrack checkout " + checkoutId, BuildLines(checkout));
+        }
+
+        internal static PrintDocument CreateDocument(string name, IList<string> lines)
+        {
+            var document = new PrintDocument { DocumentName = name };
             int next = 0;
             document.BeginPrint += (sender, args) => next = 0;
             document.PrintPage += (sender, args) =>

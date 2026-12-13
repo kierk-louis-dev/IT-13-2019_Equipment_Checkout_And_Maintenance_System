@@ -31,6 +31,15 @@ namespace EquipTrack.Models
         public int Quantity { get; set; } = 1;
         public string PhotoPath { get; set; }
 
+        // Reporting slices must never change the persisted asset or its total quantity.
+        internal Equipment ForStatus(EquipmentStatus status, int units)
+        {
+            var copy = (Equipment)MemberwiseClone();
+            copy.Status = status;
+            copy.Quantity = units;
+            return copy;
+        }
+
         public bool CanBeReserved()
         {
             return Status == EquipmentStatus.Available;
