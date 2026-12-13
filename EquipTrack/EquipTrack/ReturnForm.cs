@@ -334,7 +334,7 @@ namespace EquipTrack
                 .Where(item => returned.Contains(item.EquipmentId))
                 .Select(item => "#" + item.ReservationId).ToList();
             if (waiting.Count > 0)
-                message.Add("Waitlisted reservations ready to promote: " + string.Join(", ", waiting));
+                message.Add("Waitlisted reservations ready to approve: " + string.Join(", ", waiting));
 
             ResetForm();
             MessageBox.Show(string.Join(Environment.NewLine, message), "Return complete",
