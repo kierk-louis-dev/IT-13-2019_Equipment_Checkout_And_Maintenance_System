@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -7,12 +8,9 @@ using EquipTrack.Services;
 
 namespace EquipTrack
 {
-    public sealed partial class ReservationForm : Form
+    public partial class ReservationForm : Form
     {
         private readonly ReservationManager manager = new ReservationManager();
-        private Button btnApprove;
-        private Button btnDecline;
-        private Button btnCancelReservation;
 
         public ReservationForm()
         {
@@ -20,130 +18,206 @@ namespace EquipTrack
             if (FormNavigation.IsDesignTime(this))
                 return;
 
-            AddReservationActions();
-            btnSubmit.Click += SubmitReservation;
             LoadOptions();
+            RefreshEquipment();
             LoadReservations();
+
+            cmbCategory.SelectedIndexChanged += (sender, args) => RefreshEquipment();
+            cmbLocation.SelectedIndexChanged += (sender, args) => RefreshEquipment();
+            dtpPickup.ValueChanged += (sender, args) => RefreshEquipment();
+            dtpReturn.ValueChanged += (sender, args) => RefreshEquipment();
+            numQuantity.ValueChanged += (sender, args) => RefreshEquipment();
+            chkShowBooked.CheckedChanged += (sender, args) => RefreshEquipment();
+            btnSubmit.Click += SubmitReservation;
+            btnApprove.Click += (sender, args) => ChangeSelected(manager.Approve, "approved");
+            btnDecline.Click += (sender, args) => ChangeSelected(manager.Decline, "declined");
+            btnCancelReservation.Click += (sender, args) => ChangeSelected(manager.Cancel, "cancelled");
+            btnWaitlist.Click += (sender, args) => ChangeSelected(manager.Waitlist, "waitlisted");
+            btnPromote.Click += (sender, args) => ChangeSelected(manager.Promote, "promoted to pending");
+            // Keep white button text readable on hover.
+            Load += (sender, args) =>
+            {
+                foreach (Button button in new[] { btnApprove, btnDecline, btnCancelReservation })
+                    button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(button.BackColor, 0.2F);
+            };
             FormNavigation.Wire(this);
         }
 
         private void LoadOptions()
         {
-            var borrowers = InMemoryStore.Borrowers.AsEnumerable();
-            if (string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
-                borrowers = borrowers.Where(item => FormNavigation.CurrentBorrowerId.HasValue && item.UserId == FormNavigation.CurrentBorrowerId.Value);
-            cmbBorrower.DataSource = borrowers.ToList();
-            cmbBorrower.DisplayMember = "FullName";
-            cmbBorrower.ValueMember = "UserId";
-            cmbEquipment.DataSource = InMemoryStore.Equipment.Where(item => item.CanBeReserved()).ToList();
-            cmbEquipment.DisplayMember = "Name";
-            cmbEquipment.ValueMember = "EquipmentId";
+            cmbBorrower.DisplayMember = "Text";
+            cmbBorrower.DataSource = WorkflowData.Borrowers.GetAll()
+                .Where(item => item.IsActive)
+                .OrderBy(item => item.FullName)
+                .Select(item => new Option(item.BorrowerId, item.BorrowerCode + " - " + item.FullName))
+                .ToList();
+
+            var categories = new List<Option> { new Option(0, "All categories") };
+            categories.AddRange(WorkflowData.Categories.GetAll().Where(item => item.IsActive)
+                .Select(item => new Option(item.EquipmentCategoryId, item.Name)));
+            cmbCategory.DisplayMember = "Text";
+            cmbCategory.DataSource = categories;
+
+            var locations = new List<Option> { new Option(0, "All locations") };
+            locations.AddRange(WorkflowData.Locations.GetAll().Where(item => item.IsActive)
+                .Select(item => new Option(item.LocationId, item.Name)));
+            cmbLocation.DisplayMember = "Text";
+            cmbLocation.DataSource = locations;
+
             dtpPickup.Value = DateTime.Today.AddDays(1);
             dtpReturn.Value = DateTime.Today.AddDays(2);
         }
 
+        private static int? SelectedFilter(ComboBox combo)
+        {
+            var option = combo.SelectedItem as Option;
+            return option == null || option.Id == 0 ? (int?)null : option.Id;
+        }
+
+        private void RefreshEquipment()
+        {
+            var previous = cmbEquipment.SelectedItem as Option;
+            List<Option> options = manager.Search(SelectedFilter(cmbCategory), SelectedFilter(cmbLocation),
+                    dtpPickup.Value.Date, dtpReturn.Value.Date, (int)numQuantity.Value, chkShowBooked.Checked)
+                .Select(item => new Option(item.Equipment.EquipmentId, item.Equipment.AssetTag + " - " + item.Equipment.Name +
+                    " (" + item.FreeUnits + " of " + item.Equipment.Quantity + " free)"))
+                .ToList();
+            // An empty list looks like a bug, so say why nothing is shown. Id 0 is never submitted.
+            if (options.Count == 0)
+                options.Add(new Option(0, NoEquipmentMessage()));
+            cmbEquipment.DisplayMember = "Text";
+            cmbEquipment.DataSource = options;
+            Option match = previous == null ? null : options.FirstOrDefault(item => item.Id == previous.Id);
+            if (match != null)
+                cmbEquipment.SelectedItem = match;
+        }
+
+        private string NoEquipmentMessage()
+        {
+            if (dtpReturn.Value.Date < dtpPickup.Value.Date)
+                return "Return date must be on or after the pickup date.";
+            if (!chkShowBooked.Checked)
+                return "No equipment available for these dates. Try other dates, or tick \"Include booked\".";
+            return "No equipment matches these filters. Try All categories / All locations or a smaller quantity.";
+        }
+
         private void LoadReservations()
         {
-            grid.DataSource = null;
-            var reservations = manager.GetAll().AsEnumerable();
-            if (string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
-                reservations = reservations.Where(item => FormNavigation.CurrentBorrowerId.HasValue && item.BorrowerId == FormNavigation.CurrentBorrowerId.Value);
-            grid.DataSource = reservations.Select(item => new
+            int? selected = SelectedReservationId();
+            Dictionary<int, string> borrowers = WorkflowData.Borrowers.GetAll().ToDictionary(item => item.BorrowerId, item => item.FullName);
+            Dictionary<int, string> equipment = WorkflowData.Equipment.GetAll().ToDictionary(item => item.EquipmentId, item => item.Name);
+            var ready = new HashSet<int>(manager.PromotableWaitlist().Select(item => item.ReservationId));
+
+            grid.DataSource = manager.GetAll().OrderByDescending(item => item.ReservationId).Select(item => new
             {
                 item.ReservationId,
-                Borrower = InMemoryStore.Borrowers.FirstOrDefault(borrower => borrower.UserId == item.BorrowerId)?.FullName,
-                Equipment = InMemoryStore.Equipment.FirstOrDefault(equipment => equipment.EquipmentId == item.EquipmentId)?.Name,
+                Borrower = borrowers.ContainsKey(item.BorrowerId) ? borrowers[item.BorrowerId] : "Unknown",
+                Equipment = equipment.ContainsKey(item.EquipmentId) ? equipment[item.EquipmentId] : "Unknown",
+                item.Quantity,
                 Pickup = item.PickupDate.ToShortDateString(),
                 Return = item.ReturnDate.ToShortDateString(),
-                Status = item.Status.ToString()
+                Status = item.Status.ToString(),
+                Waitlist = ready.Contains(item.ReservationId) ? "Ready to promote" : string.Empty,
+                item.Notes
             }).ToList();
+
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (selected.HasValue && (int)row.Cells["ReservationId"].Value == selected.Value)
+                    grid.CurrentCell = row.Cells[0];
+            }
+        }
+
+        private int? SelectedReservationId()
+        {
+            if (grid.SelectedRows.Count == 0 || grid.Columns["ReservationId"] == null)
+                return null;
+            return (int)grid.SelectedRows[0].Cells["ReservationId"].Value;
         }
 
         private void SubmitReservation(object sender, EventArgs e)
         {
-            Borrower borrower = cmbBorrower.SelectedItem as Borrower;
-            Equipment equipment = cmbEquipment.SelectedItem as Equipment;
-            if (borrower == null || equipment == null)
+            var borrower = cmbBorrower.SelectedItem as Option;
+            var equipment = cmbEquipment.SelectedItem as Option;
+            if (borrower == null || equipment == null || equipment.Id == 0)
             {
-                MessageBox.Show("Select a borrower and available equipment.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Warn("Select a borrower and equipment. Tick \"Include booked\" to waitlist a booked item.", "Validation");
                 return;
             }
 
-            Reservation reservation = new Reservation
+            var reservation = new Reservation
             {
-                BorrowerId = borrower.UserId,
-                EquipmentId = equipment.EquipmentId,
+                BorrowerId = borrower.Id,
+                EquipmentId = equipment.Id,
+                Quantity = (int)numQuantity.Value,
                 PickupDate = dtpPickup.Value.Date,
                 ReturnDate = dtpReturn.Value.Date,
                 Notes = txtNotes.Text.Trim()
             };
+
+            bool canWaitlist;
             string error;
-            if (!manager.Submit(reservation, out error))
+            bool saved = manager.Submit(reservation, out canWaitlist, out error);
+            string success = "Reservation request submitted.";
+            if (!saved && canWaitlist)
             {
-                MessageBox.Show(error, "Reservation not submitted", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (MessageBox.Show(error + Environment.NewLine + Environment.NewLine + "Add this request to the waitlist instead?",
+                    "Item is booked", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return;
+                saved = manager.SubmitToWaitlist(reservation, out error);
+                success = "Request added to the waitlist.";
+            }
+            if (!saved)
+            {
+                Warn(error, "Reservation not submitted");
                 return;
             }
 
-            MessageBox.Show("Reservation request submitted.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(success, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            txtNotes.Clear();
+            RefreshEquipment();
             LoadReservations();
         }
 
-        private void AddReservationActions()
-        {
-            bool borrower = string.Equals(FormNavigation.CurrentRole, "Borrower", StringComparison.OrdinalIgnoreCase);
-            btnApprove = CreateActionButton("btnApproveReservation", "Approve", 20, ColorTranslator.FromHtml("#065F46"));
-            btnDecline = CreateActionButton("btnDeclineReservation", "Decline", 140, ColorTranslator.FromHtml("#991B1B"));
-            btnCancelReservation = CreateActionButton("btnCancelReservation", "Cancel selected", 260, ColorTranslator.FromHtml("#475569"));
-            btnApprove.Visible = !borrower;
-            btnDecline.Visible = !borrower;
-            btnCancelReservation.Visible = true;
-            pnlRequest.Controls.AddRange(new Control[] { btnApprove, btnDecline, btnCancelReservation });
-            btnApprove.Click += (sender, args) => ChangeSelectedStatus(ReservationStatus.Approved);
-            btnDecline.Click += (sender, args) => ChangeSelectedStatus(ReservationStatus.Declined);
-            btnCancelReservation.Click += (sender, args) => ChangeSelectedStatus(ReservationStatus.Cancelled);
-        }
+        private delegate bool StatusChange(int reservationId, out string error);
 
-        private static Button CreateActionButton(string name, string text, int x, System.Drawing.Color backColor)
+        private void ChangeSelected(StatusChange change, string result)
         {
-            var button = new Button
+            int? reservationId = SelectedReservationId();
+            if (!reservationId.HasValue)
             {
-                Name = name,
-                Text = text,
-                Location = new System.Drawing.Point(x, 148),
-                Size = new System.Drawing.Size(110, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = backColor,
-                ForeColor = Color.White,
-                UseVisualStyleBackColor = false,
-                Cursor = Cursors.Hand,
-                Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold)
-            };
-            button.FlatAppearance.BorderSize = 0;
-            return button;
-        }
-
-        private void ChangeSelectedStatus(ReservationStatus newStatus)
-        {
-            if (grid.SelectedRows.Count == 0)
-            {
-                MessageBox.Show("Select a reservation row first.", "No reservation selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            if (!int.TryParse(Convert.ToString(grid.SelectedRows[0].Cells["ReservationId"].Value), out int reservationId))
-            {
-                MessageBox.Show("The selected reservation could not be identified.", "Reservation not selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Select a reservation row first.", "No reservation selected",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             string error;
-            if (!manager.UpdateStatus(reservationId, newStatus, out error))
+            if (!change(reservationId.Value, out error))
             {
-                MessageBox.Show(error, "Reservation not updated", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Warn(error, "Reservation not updated");
                 return;
             }
+            RefreshEquipment();
             LoadReservations();
-            MessageBox.Show("Reservation status updated to " + newStatus + ".", "Reservation updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Reservation #" + reservationId.Value + " " + result + ".", "Reservation updated",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private static void Warn(string message, string title)
+        {
+            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private sealed class Option
+        {
+            public int Id { get; }
+            public string Text { get; }
+
+            public Option(int id, string text)
+            {
+                Id = id;
+                Text = text;
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -18,8 +18,6 @@ namespace EquipTrack
         private DateTimePicker dtpCheckoutDate;
         private Label lblDueDate;
         private DateTimePicker dtpDueDate;
-        private Label lblCondition;
-        private ComboBox cmbCondition;
         private Button btnConfirm;
         private Button btnCancel;
 
@@ -39,6 +37,19 @@ namespace EquipTrack
         private Panel pnlEquipment;
 
         private Panel pnlCheckoutDetails;
+        private Label lblReservation;
+        private ComboBox cmbReservation;
+        private Button btnRemoveItem;
+        private Label lblItemHint;
+        private Button btnPrintSlip;
+        private Panel pnlItems;
+        private Label lblItems;
+        private DataGridView dgvItems;
+        private DataGridViewTextBoxColumn colAssetTag;
+        private DataGridViewTextBoxColumn colItem;
+        private DataGridViewTextBoxColumn colQuantity;
+        private DataGridViewComboBoxColumn colCondition;
+        private DataGridViewTextBoxColumn colAccessories;
 
         private void InitializeComponent()
         {
@@ -57,8 +68,19 @@ namespace EquipTrack
             this.dtpCheckoutDate = new DateTimePicker();
             this.lblDueDate = new Label();
             this.dtpDueDate = new DateTimePicker();
-            this.lblCondition = new Label();
-            this.cmbCondition = new ComboBox();
+            this.lblReservation = new Label();
+            this.cmbReservation = new ComboBox();
+            this.btnRemoveItem = new Button();
+            this.lblItemHint = new Label();
+            this.btnPrintSlip = new Button();
+            this.pnlItems = new Panel();
+            this.lblItems = new Label();
+            this.dgvItems = new DataGridView();
+            this.colAssetTag = new DataGridViewTextBoxColumn();
+            this.colItem = new DataGridViewTextBoxColumn();
+            this.colQuantity = new DataGridViewTextBoxColumn();
+            this.colCondition = new DataGridViewComboBoxColumn();
+            this.colAccessories = new DataGridViewTextBoxColumn();
             this.btnConfirm = new Button();
             this.btnCancel = new Button();
             this.SuspendLayout();
@@ -159,18 +181,6 @@ namespace EquipTrack
             this.dtpDueDate.Size = new Size(204, 23);
             this.dtpDueDate.Name = "dtpDueDate";
             this.dtpDueDate.TabIndex = 11;
-
-            this.lblCondition.Location = new Point(476, 18);
-            this.lblCondition.AutoSize = true;
-            this.lblCondition.Text = "Condition";
-            this.lblCondition.Name = "lblCondition";
-            this.lblCondition.TabIndex = 12;
-
-            this.cmbCondition.Location = new Point(476, 42);
-            this.cmbCondition.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.cmbCondition.Size = new Size(300, 23);
-            this.cmbCondition.Name = "cmbCondition";
-            this.cmbCondition.TabIndex = 13;
 
             this.btnConfirm.Location = new Point(1114, 328);
             this.btnConfirm.Size = new Size(140, 30);
@@ -373,10 +383,107 @@ namespace EquipTrack
             this.pnlCheckoutDetails.Controls.Add(this.dtpCheckoutDate);
             this.pnlCheckoutDetails.Controls.Add(this.lblDueDate);
             this.pnlCheckoutDetails.Controls.Add(this.dtpDueDate);
-            this.pnlCheckoutDetails.Controls.Add(this.lblCondition);
-            this.pnlCheckoutDetails.Controls.Add(this.cmbCondition);
             this.Controls.Add(this.btnConfirm);
             this.Controls.Add(this.btnCancel);
+
+            this.lblReservation.Location = new Point(476, 18);
+            this.lblReservation.AutoSize = true;
+            this.lblReservation.Text = "Approved reservation (or walk-in)";
+            this.lblReservation.Name = "lblReservation";
+            this.pnlCheckoutDetails.Controls.Add(this.lblReservation);
+
+            this.cmbReservation.Location = new Point(476, 42);
+            this.cmbReservation.Size = new Size(522, 23);
+            this.cmbReservation.Name = "cmbReservation";
+            this.cmbReservation.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.pnlCheckoutDetails.Controls.Add(this.cmbReservation);
+
+            this.btnRemoveItem.Location = new Point(340, 38);
+            this.btnRemoveItem.Size = new Size(130, 30);
+            this.btnRemoveItem.Text = "Remove selected";
+            this.btnRemoveItem.BackColor = Color.White;
+            this.btnRemoveItem.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnRemoveItem.FlatStyle = FlatStyle.Flat;
+            this.btnRemoveItem.UseVisualStyleBackColor = false;
+            this.btnRemoveItem.Cursor = Cursors.Hand;
+            this.btnRemoveItem.Name = "btnRemoveItem";
+            this.btnRemoveItem.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.pnlEquipment.Controls.Add(this.btnRemoveItem);
+
+            this.lblItemHint.Location = new Point(20, 80);
+            this.lblItemHint.AutoSize = true;
+            this.lblItemHint.Text = "Add each item by asset tag.";
+            this.lblItemHint.Name = "lblItemHint";
+            this.pnlEquipment.Controls.Add(this.lblItemHint);
+
+            this.btnPrintSlip.Location = new Point(236, 328);
+            this.btnPrintSlip.Size = new Size(140, 30);
+            this.btnPrintSlip.Text = "Print last slip";
+            this.btnPrintSlip.BackColor = Color.White;
+            this.btnPrintSlip.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnPrintSlip.FlatStyle = FlatStyle.Flat;
+            this.btnPrintSlip.UseVisualStyleBackColor = false;
+            this.btnPrintSlip.Cursor = Cursors.Hand;
+            this.btnPrintSlip.Name = "btnPrintSlip";
+            this.btnPrintSlip.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.Controls.Add(this.btnPrintSlip);
+
+            this.pnlItems.Name = "pnlItems";
+            this.pnlItems.BackColor = Color.White;
+            this.pnlItems.Location = new Point(236, 372);
+            this.pnlItems.Size = new Size(1018, 380);
+            this.Controls.Add(this.pnlItems);
+
+            this.lblItems.Location = new Point(20, 14);
+            this.lblItems.AutoSize = true;
+            this.lblItems.Text = "Items on this checkout";
+            this.lblItems.Name = "lblItems";
+            this.pnlItems.Controls.Add(this.lblItems);
+            this.colAssetTag.Name = "colAssetTag";
+            this.colAssetTag.HeaderText = "Asset tag";
+            this.colAssetTag.FillWeight = 14F;
+            this.colAssetTag.ReadOnly = true;
+            this.colAssetTag.SortMode = DataGridViewColumnSortMode.NotSortable;
+            this.colItem.Name = "colItem";
+            this.colItem.HeaderText = "Item";
+            this.colItem.FillWeight = 24F;
+            this.colItem.ReadOnly = true;
+            this.colItem.SortMode = DataGridViewColumnSortMode.NotSortable;
+            this.colQuantity.Name = "colQuantity";
+            this.colQuantity.HeaderText = "Qty";
+            this.colQuantity.FillWeight = 8F;
+            this.colQuantity.ReadOnly = false;
+            this.colQuantity.SortMode = DataGridViewColumnSortMode.NotSortable;
+            this.colCondition.Name = "colCondition";
+            this.colCondition.HeaderText = "Condition";
+            this.colCondition.FillWeight = 14F;
+            this.colCondition.ReadOnly = false;
+            this.colCondition.SortMode = DataGridViewColumnSortMode.NotSortable;
+            this.colAccessories.Name = "colAccessories";
+            this.colAccessories.HeaderText = "Accessories issued (separate with ;)";
+            this.colAccessories.FillWeight = 40F;
+            this.colAccessories.ReadOnly = false;
+            this.colAccessories.SortMode = DataGridViewColumnSortMode.NotSortable;
+
+            this.dgvItems.Location = new Point(20, 40);
+            this.dgvItems.Size = new Size(978, 320);
+            this.dgvItems.Name = "dgvItems";
+            this.dgvItems.AllowUserToAddRows = false;
+            this.dgvItems.AllowUserToDeleteRows = false;
+            this.dgvItems.RowHeadersVisible = false;
+            this.dgvItems.MultiSelect = false;
+            this.dgvItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            this.dgvItems.EditMode = DataGridViewEditMode.EditOnEnter;
+            this.dgvItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvItems.BackgroundColor = Color.White;
+            this.dgvItems.GridColor = Color.FromArgb(221, 225, 235);
+            this.dgvItems.EnableHeadersVisualStyles = false;
+            this.dgvItems.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(239, 235, 250);
+            this.dgvItems.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.dgvItems.DefaultCellStyle.SelectionBackColor = Color.FromArgb(239, 235, 250);
+            this.dgvItems.DefaultCellStyle.SelectionForeColor = Color.FromArgb(32, 37, 54);
+            this.dgvItems.Columns.AddRange(new DataGridViewColumn[] { this.colAssetTag, this.colItem, this.colQuantity, this.colCondition, this.colAccessories });
+            this.pnlItems.Controls.Add(this.dgvItems);
             this.ResumeLayout(false);
             this.PerformLayout();
         }
