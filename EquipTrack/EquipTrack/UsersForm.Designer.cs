@@ -402,7 +402,7 @@ namespace EquipTrack
             this.lblLimit.Name = "lblLimit";
             this.lblLimit.Location = new System.Drawing.Point(18, 48);
             this.lblLimit.Size = new System.Drawing.Size(190, 18);
-            this.lblLimit.Text = "DEFAULT BORROWING LIMIT";
+            this.lblLimit.Text = "DEFAULT LIMIT (0 = NO LIMIT)";
             this.lblLimit.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblLimit.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
             this.pnlPolicy.Controls.Add(this.lblLimit);
@@ -410,7 +410,7 @@ namespace EquipTrack
             this.numLimit.Name = "numLimit";
             this.numLimit.Location = new System.Drawing.Point(18, 70);
             this.numLimit.Size = new System.Drawing.Size(160, 23);
-            this.numLimit.Minimum = 1M;
+            this.numLimit.Minimum = 0M;
             this.numLimit.Maximum = 20M;
             this.numLimit.Value = 3M;
             this.pnlPolicy.Controls.Add(this.numLimit);
