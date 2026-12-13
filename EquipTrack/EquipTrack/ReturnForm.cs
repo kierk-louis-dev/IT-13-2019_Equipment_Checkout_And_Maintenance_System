@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using EquipTrack.Models;
@@ -8,8 +10,11 @@ namespace EquipTrack
 {
     public partial class ReturnForm : Form
     {
+        private readonly ReturnManager manager = new ReturnManager();
+        private readonly CheckoutManager checkoutManager = new CheckoutManager();
         private Checkout selectedCheckout;
         private string photoPath;
+        private bool syncing;
 
         public ReturnForm()
         {
@@ -17,11 +22,36 @@ namespace EquipTrack
             if (FormNavigation.IsDesignTime(this))
                 return;
 
-            ConfigureChecklist();
-            btnRecordReturn.Enabled = false;
+            colBack.DataSource = new[] { EquipmentCondition.Excellent, EquipmentCondition.Good,
+                EquipmentCondition.Fair, EquipmentCondition.Damaged };
+            colBack.ValueType = typeof(EquipmentCondition);
+
             btnFindCheckout.Click += FindCheckout;
             btnRecordReturn.Click += RecordReturn;
             btnAddPhoto.Click += AddPhoto;
+            btnAddAccessory.Click += AddAccessory;
+            btnOverdue.Click += (sender, args) =>
+            {
+                using (var dialog = new OverdueForm())
+                    dialog.ShowDialog(this);
+            };
+            btnReview.Click += (sender, args) =>
+            {
+                using (var dialog = new DamageReviewForm())
+                    dialog.ShowDialog(this);
+            };
+            cmbActive.SelectionChangeCommitted += (sender, args) =>
+            {
+                var option = cmbActive.SelectedItem as CheckoutOption;
+                if (option != null)
+                    ShowCheckout(option.Checkout);
+            };
+            dtpReturnDate.ValueChanged += (sender, args) => UpdateSummary();
+            // Combo and check box cells only report a change once committed.
+            dgvChecklist.CurrentCellDirtyStateChanged += CommitChoice;
+            dgvAccessories.CurrentCellDirtyStateChanged += CommitChoice;
+            dgvChecklist.CellValueChanged += ItemChanged;
+            dgvAccessories.CellValueChanged += (sender, args) => UpdateSummary();
             txtFindCheckout.KeyDown += (sender, args) =>
             {
                 if (args.KeyCode == Keys.Enter)
@@ -30,93 +60,227 @@ namespace EquipTrack
                     FindCheckout(sender, EventArgs.Empty);
                 }
             };
+            VisibleChanged += (sender, args) =>
+            {
+                if (Visible && selectedCheckout == null)
+                {
+                    LoadActive(manager.ActiveCheckouts());
+                    cmbActive.SelectedIndex = -1;
+                }
+            };
+            // Data binding picks the first entry when the form appears; clear it so any choice loads.
+            Shown += (sender, args) =>
+            {
+                if (selectedCheckout == null)
+                    cmbActive.SelectedIndex = -1;
+            };
+
+            ResetForm();
             FormNavigation.Wire(this);
         }
 
-        private void ConfigureChecklist()
+        private static void CommitChoice(object sender, EventArgs e)
         {
-            dgvChecklist.Columns.Clear();
-            dgvChecklist.ReadOnly = false;
-            dgvChecklist.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "Equipment", HeaderText = "Equipment / accessory", ReadOnly = true, FillWeight = 38
-            });
-            dgvChecklist.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "CheckoutCondition", HeaderText = "At checkout", ReadOnly = true, FillWeight = 18
-            });
-            var returnedCondition = new DataGridViewComboBoxColumn
-            {
-                Name = "ReturnCondition", HeaderText = "At return", FillWeight = 25,
-                DataSource = Enum.GetValues(typeof(EquipmentCondition))
-            };
-            dgvChecklist.Columns.Add(returnedCondition);
-            dgvChecklist.Columns.Add(new DataGridViewCheckBoxColumn
-            {
-                Name = "Missing", HeaderText = "Missing?", FillWeight = 14
-            });
-            foreach (DataGridViewColumn column in dgvChecklist.Columns)
-                column.SortMode = DataGridViewColumnSortMode.NotSortable;
-            dgvChecklist.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            var grid = (DataGridView)sender;
+            if (grid.IsCurrentCellDirty && !(grid.CurrentCell is DataGridViewTextBoxCell))
+                grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+        }
+
+        private void LoadActive(IList<Checkout> checkouts)
+        {
+            cmbActive.DisplayMember = "Text";
+            cmbActive.DataSource = checkouts.Select(item => new CheckoutOption(item, "#" + item.CheckoutId + "  " +
+                (WorkflowData.Borrowers.GetById(item.BorrowerId)?.FullName ?? "Unknown borrower") +
+                " - due " + item.DueDate.ToString("MMM d, yyyy") +
+                (manager.OverdueDays(item, DateTime.Today) > 0 ? " (OVERDUE)" : string.Empty))).ToList();
+        }
+
+        private void ResetForm()
+        {
+            selectedCheckout = null;
+            photoPath = null;
+            txtFindCheckout.Clear();
+            txtIssueNotes.Clear();
+            txtDifferences.Clear();
+            dgvChecklist.Rows.Clear();
+            dgvAccessories.Rows.Clear();
+            cmbAccessoryItem.DataSource = null;
+            btnAddPhoto.Text = "Attach photo";
+            btnRecordReturn.Enabled = false;
+            btnAddAccessory.Enabled = false;
+            lblActiveInfo.Text = "Find or choose an active checkout to begin a return.";
+            lblPenalty.Text = string.Empty;
+            chipOverdue.Text = "No checkout selected";
+            dtpReturnDate.Value = DateTime.Today;
+            LoadActive(manager.ActiveCheckouts());
+            cmbActive.SelectedIndex = -1;
         }
 
         private void FindCheckout(object sender, EventArgs e)
         {
-            string query = txtFindCheckout.Text.Trim();
-            selectedCheckout = null;
-            btnRecordReturn.Enabled = false;
-            if (int.TryParse(query, out int checkoutId))
-                selectedCheckout = InMemoryStore.Checkouts.FirstOrDefault(item => item.CheckoutId == checkoutId && !item.ActualReturnDate.HasValue);
-
-            if (selectedCheckout == null && !string.IsNullOrWhiteSpace(query))
+            IList<Checkout> matches = manager.FindActive(txtFindCheckout.Text);
+            if (matches.Count == 0)
             {
-                Borrower borrower = InMemoryStore.Borrowers.FirstOrDefault(item =>
-                    string.Equals(item.BorrowerCode, query, StringComparison.OrdinalIgnoreCase));
-                if (borrower != null)
-                    selectedCheckout = InMemoryStore.Checkouts.FirstOrDefault(item => item.BorrowerId == borrower.UserId && !item.ActualReturnDate.HasValue);
-            }
-
-            dgvChecklist.Rows.Clear();
-            photoPath = null;
-            btnAddPhoto.Text = "Attach photo";
-            if (selectedCheckout == null)
-            {
-                lblActiveInfo.Text = "No active checkout found. Search by checkout ID or borrower ID.";
-                chipOverdue.Text = "No checkout selected";
-                MessageBox.Show(lblActiveInfo.Text, "Checkout not found", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("No active checkout found. Search by checkout ID, borrower ID, or asset tag.",
+                    "Checkout not found", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            LoadActive(matches);
+            ShowCheckout(matches[0]);
+        }
 
-            Borrower selectedBorrower = InMemoryStore.Borrowers.FirstOrDefault(item => item.UserId == selectedCheckout.BorrowerId);
-            Equipment firstEquipment = selectedCheckout.Items.Select(checkoutItem =>
-                InMemoryStore.Equipment.FirstOrDefault(item => item.EquipmentId == checkoutItem.EquipmentId)).FirstOrDefault(item => item != null);
-            lblActiveInfo.Text = string.Format("Checkout #{0} | {1} | {2} | Checked out {3:MMM d, yyyy} | Due {4:MMM d, yyyy}",
-                selectedCheckout.CheckoutId, selectedBorrower?.FullName ?? "Unknown borrower",
-                firstEquipment?.Name ?? "No equipment details", selectedCheckout.CheckoutDate, selectedCheckout.DueDate);
-            chipOverdue.Text = selectedCheckout.IsOverdue()
-                ? "Overdue by " + selectedCheckout.OverdueDays() + " day(s)"
-                : "On time";
-            chipOverdue.BackColor = selectedCheckout.IsOverdue()
-                ? System.Drawing.ColorTranslator.FromHtml("#FEE2E2")
-                : System.Drawing.ColorTranslator.FromHtml("#D1FAE5");
-            chipOverdue.ForeColor = selectedCheckout.IsOverdue()
-                ? System.Drawing.ColorTranslator.FromHtml("#991B1B")
-                : System.Drawing.ColorTranslator.FromHtml("#065F46");
-            dtpReturnDate.Value = DateTime.Today < selectedCheckout.CheckoutDate.Date ? selectedCheckout.CheckoutDate.Date : DateTime.Today;
+        private void ShowCheckout(Checkout checkout)
+        {
+            selectedCheckout = checkout;
+            photoPath = null;
+            btnAddPhoto.Text = "Attach photo";
+            txtIssueNotes.Clear();
+            syncing = true;
+            dgvChecklist.Rows.Clear();
+            dgvAccessories.Rows.Clear();
 
-            foreach (CheckoutItem checkoutItem in selectedCheckout.Items)
+            var choices = new List<ItemChoice>();
+            foreach (CheckoutItem item in checkout.Items)
             {
-                Equipment equipment = InMemoryStore.Equipment.FirstOrDefault(item => item.EquipmentId == checkoutItem.EquipmentId);
-                int rowIndex = dgvChecklist.Rows.Add(equipment?.Name ?? "Equipment #" + checkoutItem.EquipmentId,
-                    checkoutItem.ConditionAtCheckout, checkoutItem.ConditionAtCheckout, false);
-                dgvChecklist.Rows[rowIndex].Tag = checkoutItem;
-            }
+                Equipment equipment = WorkflowData.Equipment.GetById(item.EquipmentId);
+                string name = equipment?.Name ?? "Equipment #" + item.EquipmentId;
+                choices.Add(new ItemChoice(item.EquipmentId, name));
 
-            if (dgvChecklist.Rows.Count == 0)
-                MessageBox.Show("This checkout has no equipment items to assess.", "Missing checkout details",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            else
-                btnRecordReturn.Enabled = true;
+                EquipmentCondition start = item.ConditionAtCheckout == EquipmentCondition.Missing
+                    ? EquipmentCondition.Good : item.ConditionAtCheckout;
+                int index = dgvChecklist.Rows.Add(name, item.Quantity, item.ConditionAtCheckout, start, false,
+                    start == EquipmentCondition.Damaged ? "Under Maintenance" : "Available");
+                dgvChecklist.Rows[index].Tag = item;
+
+                IList<string> issued = checkoutManager.IssuedAccessories(checkout.CheckoutId, item.EquipmentId);
+                // Older checkouts have no recorded list, so offer the usual parts as "Not issued".
+                foreach (string accessory in issued ?? CheckoutManager.SuggestedAccessories(equipment?.Category))
+                    AddAccessoryRow(item.EquipmentId, name, accessory, issued == null ? "Not issued" : null);
+            }
+            syncing = false;
+
+            cmbAccessoryItem.DisplayMember = "Name";
+            cmbAccessoryItem.DataSource = choices;
+            Borrower borrower = WorkflowData.Borrowers.GetById(checkout.BorrowerId);
+            lblActiveInfo.Text = string.Format("Checkout #{0} | {1} | Out {2:MMM d, yyyy} | Due {3:MMM d, yyyy}",
+                checkout.CheckoutId, borrower?.FullName ?? "Unknown borrower", checkout.CheckoutDate, checkout.DueDate);
+            dtpReturnDate.Value = DateTime.Today < checkout.CheckoutDate.Date ? checkout.CheckoutDate.Date : DateTime.Today;
+            btnRecordReturn.Enabled = dgvChecklist.Rows.Count > 0;
+            btnAddAccessory.Enabled = dgvChecklist.Rows.Count > 0;
+            UpdateSummary();
+        }
+
+        private void AddAccessoryRow(int equipmentId, string itemName, string accessory, string result)
+        {
+            int index = dgvAccessories.Rows.Add(itemName, accessory, result);
+            dgvAccessories.Rows[index].Tag = equipmentId;
+        }
+
+        private void AddAccessory(object sender, EventArgs e)
+        {
+            var item = cmbAccessoryItem.SelectedItem as ItemChoice;
+            string name = txtAccessory.Text.Trim();
+            if (item == null || name.Length == 0)
+            {
+                Warn("Choose an item and enter the accessory name.", "Validation");
+                return;
+            }
+            AddAccessoryRow(item.Id, item.Name, name, null);
+            txtAccessory.Clear();
+            UpdateSummary();
+        }
+
+        private void ItemChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            if (syncing || e.RowIndex < 0)
+                return;
+
+            syncing = true;
+            DataGridViewRow row = dgvChecklist.Rows[e.RowIndex];
+            DataGridViewCell missing = row.Cells[colMissing.Index];
+            DataGridViewCell status = row.Cells[colStatus.Index];
+            bool damaged = (EquipmentCondition)row.Cells[colBack.Index].Value == EquipmentCondition.Damaged;
+
+            if (e.ColumnIndex == colStatus.Index)
+                missing.Value = Convert.ToString(status.Value) == "Lost";
+            else if (e.ColumnIndex == colMissing.Index)
+                status.Value = (bool)missing.Value ? "Lost" : damaged ? "Under Maintenance" : "Available";
+            else if (e.ColumnIndex == colBack.Index && !(bool)missing.Value)
+                status.Value = damaged ? "Under Maintenance" : "Available";
+
+            syncing = false;
+            UpdateSummary();
+        }
+
+        private List<ReturnLine> ReadLines()
+        {
+            var lines = new List<ReturnLine>();
+            foreach (DataGridViewRow row in dgvChecklist.Rows)
+            {
+                var item = (CheckoutItem)row.Tag;
+                string status = Convert.ToString(row.Cells[colStatus.Index].Value);
+                var line = new ReturnLine
+                {
+                    EquipmentId = item.EquipmentId,
+                    Missing = (bool)row.Cells[colMissing.Index].Value,
+                    Condition = (EquipmentCondition)row.Cells[colBack.Index].Value,
+                    NewStatus = status == "Lost" ? EquipmentStatus.Lost :
+                        status == "Under Maintenance" ? EquipmentStatus.UnderMaintenance : EquipmentStatus.Available
+                };
+                foreach (DataGridViewRow accessory in dgvAccessories.Rows)
+                {
+                    if ((int)accessory.Tag != item.EquipmentId)
+                        continue;
+                    string result = Convert.ToString(accessory.Cells[colAccResult.Index].Value);
+                    line.Accessories.Add(new AccessoryCheck
+                    {
+                        Name = Convert.ToString(accessory.Cells[colAccName.Index].Value),
+                        Result = result == "Returned" ? AccessoryResult.Returned :
+                            result == "Missing" ? AccessoryResult.Missing :
+                            result == "Not issued" ? AccessoryResult.NotIssued : AccessoryResult.NotChecked
+                    });
+                }
+                lines.Add(line);
+            }
+            return lines;
+        }
+
+        private void UpdateSummary()
+        {
+            if (selectedCheckout == null || syncing)
+                return;
+
+            var text = new List<string>();
+            foreach (ReturnLine line in ReadLines())
+            {
+                DataGridViewRow row = dgvChecklist.Rows.Cast<DataGridViewRow>()
+                    .First(entry => ((CheckoutItem)entry.Tag).EquipmentId == line.EquipmentId);
+                var item = (CheckoutItem)row.Tag;
+                string name = Convert.ToString(row.Cells[colItem.Index].Value);
+                bool worse = line.Missing || line.Condition > item.ConditionAtCheckout;
+                row.Cells[colBack.Index].Style.BackColor = worse ? ColorTranslator.FromHtml("#FEE2E2") : Color.White;
+
+                string change = line.Missing ? "not returned" :
+                    line.Condition == item.ConditionAtCheckout ? "no change (" + line.Condition + ")" :
+                    item.ConditionAtCheckout + " -> " + line.Condition;
+                text.Add(name + ": " + change);
+                if (line.Missing)
+                    continue;
+                foreach (AccessoryCheck accessory in line.Accessories)
+                {
+                    if (accessory.Result == AccessoryResult.Missing)
+                        text.Add("  Missing: " + accessory.Name);
+                    else if (accessory.Result == AccessoryResult.NotChecked)
+                        text.Add("  Not checked yet: " + accessory.Name);
+                }
+            }
+            txtDifferences.Text = string.Join(Environment.NewLine, text);
+
+            int days = manager.OverdueDays(selectedCheckout, dtpReturnDate.Value.Date);
+            chipOverdue.Text = days > 0 ? "Overdue by " + days + " day(s)" : "On time";
+            chipOverdue.BackColor = ColorTranslator.FromHtml(days > 0 ? "#FEE2E2" : "#D1FAE5");
+            chipOverdue.ForeColor = ColorTranslator.FromHtml(days > 0 ? "#991B1B" : "#065F46");
+            lblPenalty.Text = "Late penalty: " + manager.Penalty(selectedCheckout, dtpReturnDate.Value.Date).ToString("N2");
         }
 
         private void AddPhoto(object sender, EventArgs e)
@@ -124,14 +288,14 @@ namespace EquipTrack
             using (var dialog = new OpenFileDialog
             {
                 Title = "Select a return condition photo",
-                Filter = "Image files|*.png;*.jpg;*.jpeg;*.bmp|All files|*.*",
+                Filter = "Image files|*.png;*.jpg;*.jpeg;*.bmp",
                 CheckFileExists = true
             })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                     return;
                 photoPath = dialog.FileName;
-                btnAddPhoto.Text = "Photo attached: " + System.IO.Path.GetFileName(photoPath);
+                btnAddPhoto.Text = "Photo: " + System.IO.Path.GetFileName(photoPath);
             }
         }
 
@@ -139,59 +303,71 @@ namespace EquipTrack
         {
             if (selectedCheckout == null)
             {
-                MessageBox.Show("Find an active checkout first.", "No checkout selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Warn("Find an active checkout first.", "No checkout selected");
                 return;
             }
 
             dgvChecklist.EndEdit();
-            string requestedStatusText = cmbNewStatus.SelectedItem?.ToString() ?? "Available";
-            EquipmentStatus requestedStatus = requestedStatusText == "Under Maintenance" ? EquipmentStatus.UnderMaintenance :
-                requestedStatusText == "Lost" ? EquipmentStatus.Lost : EquipmentStatus.Available;
-            var assessments = new System.Collections.Generic.List<ReturnItemAssessment>();
-            foreach (DataGridViewRow row in dgvChecklist.Rows)
-            {
-                CheckoutItem checkoutItem = row.Tag as CheckoutItem;
-                if (checkoutItem == null)
-                    continue;
-                bool missing = requestedStatus == EquipmentStatus.Lost ||
-                    (row.Cells["Missing"].Value is bool && (bool)row.Cells["Missing"].Value);
-                object value = row.Cells["ReturnCondition"].Value;
-                EquipmentCondition condition = value is EquipmentCondition ? (EquipmentCondition)value : EquipmentCondition.Good;
-                assessments.Add(new ReturnItemAssessment
-                {
-                    EquipmentId = checkoutItem.EquipmentId,
-                    ConditionAtReturn = missing ? EquipmentCondition.Missing : condition,
-                    Missing = missing
-                });
-            }
+            dgvAccessories.EndEdit();
+            List<ReturnLine> lines = ReadLines();
+            DateTime date = dtpReturnDate.Value.Date;
+            DateTime returnedAt = date == DateTime.Today ? DateTime.Now : date;
 
-            string issueType = cmbIssueType.SelectedItem?.ToString() ?? "No issue";
-            if (issueType == "No issue" && requestedStatus == EquipmentStatus.Lost)
-                issueType = "Loss";
-            else if (issueType == "No issue" && assessments.Any(item => item.Missing))
-                issueType = "Missing accessory";
-            else if (issueType == "No issue" && assessments.Any(item => item.ConditionAtReturn == EquipmentCondition.Damaged))
-                issueType = "Damage";
-
+            decimal penalty;
             string error;
-            if (!new CheckoutManager().RecordReturn(selectedCheckout, dtpReturnDate.Value.Date, requestedStatus,
-                issueType, txtIssueNotes.Text.Trim(), photoPath,
-                assessments, out error))
+            if (!manager.RecordReturn(selectedCheckout.CheckoutId, returnedAt, lines, txtIssueNotes.Text.Trim(),
+                photoPath, out penalty, out error))
             {
-                MessageBox.Show(error, "Return not recorded", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Warn(error, "Return not recorded");
                 return;
             }
 
-            MessageBox.Show("Return recorded and saved.", "Return complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            selectedCheckout = null;
-            btnRecordReturn.Enabled = false;
-            txtFindCheckout.Clear();
-            txtIssueNotes.Clear();
-            dgvChecklist.Rows.Clear();
-            lblActiveInfo.Text = "Find an active checkout to begin a return.";
-            chipOverdue.Text = "No checkout selected";
-            btnAddPhoto.Text = "Attach photo";
-            photoPath = null;
+            var message = new List<string> { "Return recorded and saved." };
+            if (penalty > 0)
+                message.Add("Late penalty: " + penalty.ToString("N2"));
+            if (lines.Any(line => line.Missing || line.Condition == EquipmentCondition.Damaged ||
+                line.Accessories.Any(a => a.Result == AccessoryResult.Missing)))
+                message.Add("The issues were sent to Damage review.");
+
+            var returned = new HashSet<int>(lines.Select(line => line.EquipmentId));
+            List<string> waiting = new ReservationManager().PromotableWaitlist()
+                .Where(item => returned.Contains(item.EquipmentId))
+                .Select(item => "#" + item.ReservationId).ToList();
+            if (waiting.Count > 0)
+                message.Add("Waitlisted reservations ready to promote: " + string.Join(", ", waiting));
+
+            ResetForm();
+            MessageBox.Show(string.Join(Environment.NewLine, message), "Return complete",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private static void Warn(string message, string title)
+        {
+            MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private sealed class CheckoutOption
+        {
+            public Checkout Checkout { get; }
+            public string Text { get; }
+
+            public CheckoutOption(Checkout checkout, string text)
+            {
+                Checkout = checkout;
+                Text = text;
+            }
+        }
+
+        private sealed class ItemChoice
+        {
+            public int Id { get; }
+            public string Name { get; }
+
+            public ItemChoice(int id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
         }
     }
 }

@@ -4,16 +4,14 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using EquipTrack.Models;
+using EquipTrack.Services;
 
 namespace EquipTrack
 {
     internal static class FormNavigation
     {
         public static bool IsLoggingOut { get; private set; }
-        public static string CurrentRole => currentRole;
-        public static int? CurrentBorrowerId { get; private set; }
-        private static string currentUsername;
-        private static string currentRole;
 
         private static readonly Dictionary<string, Type> Pages = new Dictionary<string, Type>
         {
@@ -24,23 +22,11 @@ namespace EquipTrack
             ["Checkout"] = typeof(CheckoutForm),
             ["Returns"] = typeof(ReturnForm),
             ["Maintenance"] = typeof(MaintenanceForm),
-            ["Reports"] = typeof(ReportsForm)
+            ["Reports"] = typeof(ReportsForm),
+            ["Users"] = typeof(UsersForm),
+            ["Categories"] = typeof(CategoryForm),
+            ["Locations"] = typeof(LocationForm)
         };
-
-        public static void SetCurrentUser(string username, string role)
-        {
-            bool sameUser = string.Equals(currentUsername, username, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(currentRole, role, StringComparison.OrdinalIgnoreCase);
-            currentUsername = username;
-            currentRole = role;
-            if (!sameUser)
-                CurrentBorrowerId = null;
-        }
-
-        public static void SetCurrentBorrower(int? borrowerId)
-        {
-            CurrentBorrowerId = borrowerId;
-        }
 
         public static bool IsDesignTime(Component component)
         {
@@ -56,13 +42,15 @@ namespace EquipTrack
             AddLogoutButton(form);
 
             Control[] userLabels = form.Controls.Find("lblUser", true);
-            if (userLabels.Length > 0 && !string.IsNullOrWhiteSpace(currentUsername))
-                userLabels[0].Text = $"Signed in: {currentUsername} ({currentRole})";
+            if (userLabels.Length > 0 && Session.IsSignedIn)
+                userLabels[0].Text = $"Signed in: {Session.CurrentUserName} ({Session.CurrentRole})";
 
-            if (form is EquipmentForm &&
-                !string.Equals(currentRole, "Admin / Equipment Manager", StringComparison.OrdinalIgnoreCase))
+            if (Session.IsAdmin)
+                AddAdminNavigation(form);
+            else if (form is EquipmentForm)
             {
-                foreach (string actionName in new[] { "btnAddEquipment", "btnStockAdjust", "btnEditItem", "btnRetire" })
+                foreach (string actionName in new[] { "btnAddEquipment", "btnStockAdjust", "btnEditItem", "btnRetire",
+                    "btnTransfer", "btnWriteOff", "btnCategories", "btnLocations" })
                 {
                     Control[] actions = form.Controls.Find(actionName, true);
                     if (actions.Length > 0)
@@ -92,8 +80,7 @@ namespace EquipTrack
                 }
 
                 if (!button.Name.StartsWith("btnNav", StringComparison.Ordinal) &&
-                    button.Name != "btnNewCheckout" && button.Name != "btnNewReservation" &&
-                    button.Name != "btnBrowseEquipment")
+                    button.Name != "btnNewCheckout" && button.Name != "btnNewReservation")
                     continue;
 
                 string pageName = GetPageName(button);
@@ -164,30 +151,51 @@ namespace EquipTrack
 
         public static bool HasAccess(string pageName)
         {
-            if (string.IsNullOrWhiteSpace(currentRole) ||
-                string.Equals(currentRole, "Admin / Equipment Manager", StringComparison.OrdinalIgnoreCase))
+            if (!Session.IsSignedIn)
+                return false;
+            if (Session.CurrentRole == UserRole.Admin)
                 return true;
 
-            if (string.Equals(currentRole, "Staff", StringComparison.OrdinalIgnoreCase))
+            return pageName == "Dashboard" || pageName == "Equipment" ||
+                pageName == "Borrowers" || pageName == "Reservations" ||
+                pageName == "Checkout" || pageName == "Returns" ||
+                pageName == "Maintenance" || pageName == "Reports" || pageName == "New reservation";
+        }
+
+        /// <summary>Administrator-only sidebar entries, added at run time like the Log out button.</summary>
+        private static void AddAdminNavigation(Form form)
+        {
+            Control[] sidebars = form.Controls.Find("pnlSidebar", true);
+            if (sidebars.Length == 0 || sidebars[0].Controls.ContainsKey("btnNavUsers"))
+                return;
+
+            int y = 406;
+            foreach (string page in new[] { "Users", "Categories", "Locations" })
             {
-                return pageName == "Dashboard" || pageName == "Equipment" ||
-                    pageName == "Borrowers" || pageName == "Reservations" ||
-                    pageName == "Checkout" || pageName == "Returns" ||
-                    pageName == "Maintenance" || pageName == "Reports" || pageName == "New reservation";
+                bool current = Pages[page] == form.GetType();
+                var button = new Button
+                {
+                    Name = "btnNav" + page,
+                    Text = page,
+                    Location = new Point(12, y),
+                    Size = new Size(186, 38),
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = ColorTranslator.FromHtml(current ? "#5B43B5" : "#202334"),
+                    ForeColor = ColorTranslator.FromHtml(current ? "#FFFFFF" : "#CBD5E1"),
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Padding = new Padding(10, 0, 0, 0),
+                    UseVisualStyleBackColor = false
+                };
+                button.FlatAppearance.BorderSize = 0;
+                sidebars[0].Controls.Add(button);
+                y += 42;
             }
-
-            if (string.Equals(currentRole, "Borrower", StringComparison.OrdinalIgnoreCase))
-                return pageName == "Dashboard" || pageName == "Equipment" ||
-                    pageName == "Reservations" || pageName == "New reservation";
-
-            return false;
         }
 
         private static string GetPageName(Button button)
         {
             if (button.Name == "btnNewCheckout") return "Checkout";
             if (button.Name == "btnNewReservation") return "New reservation";
-            if (button.Name == "btnBrowseEquipment") return "Equipment";
             return button.Text.Trim();
         }
 
@@ -203,7 +211,7 @@ namespace EquipTrack
             }
         }
 
-        private static void Navigate(Form currentForm, string pageName)
+        internal static void Navigate(Form currentForm, string pageName)
         {
             if (!HasAccess(pageName))
             {
@@ -279,7 +287,7 @@ namespace EquipTrack
                     openForm.Close();
             }
             loginForm.ReturnToLogin();
-            SetCurrentUser(null, null);
+            Session.Clear();
             IsLoggingOut = false;
         }
     }

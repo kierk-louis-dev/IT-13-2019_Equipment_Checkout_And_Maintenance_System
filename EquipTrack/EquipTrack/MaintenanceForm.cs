@@ -12,6 +12,7 @@ namespace EquipTrack
         private readonly MaintenanceManager manager = new MaintenanceManager();
         private DataGridView grid;
         private Button btnUpdateStatus;
+        private Button btnServiceHistory;
 
         public MaintenanceForm()
         {
@@ -22,6 +23,8 @@ namespace EquipTrack
             ReplaceSampleBoardWithWorkOrders();
             btnNewWorkOrder.Click += CreateWorkOrder;
             btnUpdateStatus.Click += UpdateSelectedWorkOrder;
+            btnServiceHistory.Click += ShowServiceHistory;
+            VisibleChanged += (sender, args) => { if (Visible) LoadWorkOrders(); };
             LoadWorkOrders();
             FormNavigation.Wire(this);
         }
@@ -51,6 +54,23 @@ namespace EquipTrack
             };
             btnUpdateStatus.FlatAppearance.BorderColor = ColorTranslator.FromHtml("#5B43B5");
             Controls.Add(btnUpdateStatus);
+
+            btnServiceHistory = new Button
+            {
+                Name = "btnServiceHistory",
+                Text = "Service history",
+                Location = new Point(810, 18),
+                Size = new Size(140, 34),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = ColorTranslator.FromHtml("#5B43B5"),
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand
+            };
+            btnServiceHistory.FlatAppearance.BorderColor = ColorTranslator.FromHtml("#5B43B5");
+            Controls.Add(btnServiceHistory);
 
             grid = new DataGridView
             {
@@ -83,146 +103,153 @@ namespace EquipTrack
             grid.Columns.Add("Technician", "Assigned technician");
             grid.Columns.Add("Scheduled", "Scheduled date");
             grid.Columns.Add("Completed", "Completed date");
+            grid.Columns.Add("Vendor", "Vendor");
+            grid.Columns.Add("Cost", "Cost");
+            grid.Columns.Add("Work", "Work performed");
             grid.Columns[0].FillWeight = 70;
             grid.Columns[1].FillWeight = 110;
             grid.Columns[2].FillWeight = 180;
             Controls.Add(grid);
             grid.BringToFront();
             btnUpdateStatus.BringToFront();
+            btnServiceHistory.BringToFront();
             btnNewWorkOrder.BringToFront();
-            lblTitle.BringToFront();
+            // The title label is 600px wide and used to sit on top of the left edge of the
+            // Service history button, hiding its border. Keep it clear of the button row.
+            lblTitle.Width = 540;
+            lblTitle.SendToBack();
         }
 
         private void LoadWorkOrders()
         {
+            var equipmentById = new EquipmentManager().GetAll().ToDictionary(item => item.EquipmentId);
             grid.Rows.Clear();
-            foreach (MaintenanceRequest request in InMemoryStore.MaintenanceRequests.OrderByDescending(item => item.ReportedAt))
+            foreach (MaintenanceRequest request in manager.GetAll())
             {
-                Equipment equipment = InMemoryStore.Equipment.FirstOrDefault(item => item.EquipmentId == request.EquipmentId);
+                Equipment equipment;
+                equipmentById.TryGetValue(request.EquipmentId, out equipment);
                 int rowIndex = grid.Rows.Add(equipment?.AssetTag ?? "Unknown", equipment?.Name ?? "Equipment removed",
-                    request.IssueDescription, request.Status.ToString(), request.AssignedTechnician ?? "Unassigned",
+                    request.IssueDescription, ReportManager.SpaceOut(request.Status.ToString()),
+                    string.IsNullOrWhiteSpace(request.AssignedTechnician) ? "Unassigned" : request.AssignedTechnician,
                     request.ScheduledDate?.ToShortDateString() ?? "Not scheduled",
-                    request.CompletedDate?.ToShortDateString() ?? "-");
+                    request.CompletedDate?.ToShortDateString() ?? "-",
+                    request.Vendor, request.Cost.ToString("N2"), request.WorkPerformed);
                 grid.Rows[rowIndex].Tag = request.MaintenanceRequestId;
             }
             if (grid.Rows.Count == 0)
-                grid.Rows.Add("", "No work orders", "Create a work order to get started.", "", "", "", "");
+                grid.Rows.Add("", "No work orders", "Create a work order to get started.");
         }
 
         private void CreateWorkOrder(object sender, EventArgs e)
         {
-            using (var dialog = new Form
-            {
-                Text = "New maintenance work order",
-                ClientSize = new Size(480, 360),
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                StartPosition = FormStartPosition.CenterParent,
-                MinimizeBox = false,
-                MaximizeBox = false,
-                Font = new Font("Segoe UI", 9F),
-                BackColor = ColorTranslator.FromHtml("#F5F6FA")
-            })
-            {
-                var equipmentLabel = new Label { Text = "Equipment", Location = new Point(20, 18), AutoSize = true };
-                var equipmentBox = new ComboBox
+            var equipmentBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            foreach (Equipment item in manager.ServiceableEquipment())
+                equipmentBox.Items.Add(new Choice { Id = item.EquipmentId, Text = item.AssetTag + " - " + item.Name });
+            var issue = Dialogs.MultilineInput();
+            var technician = Dialogs.TextInput();
+            var vendor = Dialogs.TextInput();
+            var schedule = new DateTimePicker { ShowCheckBox = true, Value = DateTime.Today.AddDays(1), Checked = false };
+
+            if (Dialogs.Show(this, "New maintenance work order", "Create", () =>
                 {
-                    Name = "cmbEquipment",
-                    Location = new Point(20, 40),
-                    Size = new Size(440, 28),
-                    DropDownStyle = ComboBoxStyle.DropDownList,
-                    DataSource = InMemoryStore.Equipment.Where(item => item.Status == EquipmentStatus.Available).ToList(),
-                    DisplayMember = "Name",
-                    ValueMember = "EquipmentId"
-                };
-                var issueLabel = new Label { Text = "Describe the issue (required)", Location = new Point(20, 82), AutoSize = true };
-                var issueBox = new TextBox { Location = new Point(20, 104), Size = new Size(440, 72), Multiline = true, MaxLength = 500 };
-                var technicianLabel = new Label { Text = "Assigned technician (optional)", Location = new Point(20, 188), AutoSize = true };
-                var technicianBox = new TextBox { Location = new Point(20, 210), Size = new Size(440, 28), MaxLength = 100 };
-                var dateCheck = new CheckBox { Text = "Schedule work", Location = new Point(20, 250), AutoSize = true };
-                var datePicker = new DateTimePicker { Location = new Point(150, 246), Size = new Size(180, 28), MinDate = DateTime.Today, Value = DateTime.Today.AddDays(1), Enabled = false };
-                dateCheck.CheckedChanged += (s, args) => datePicker.Enabled = dateCheck.Checked;
-                var cancelButton = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(240, 306), Size = new Size(80, 34) };
-                var saveButton = new Button
-                {
-                    Text = "Create work order", Location = new Point(370, 306), Size = new Size(90, 34),
-                    BackColor = ColorTranslator.FromHtml("#5B43B5"),
-                    ForeColor = Color.White, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false
-                };
-                saveButton.Size = new Size(120, 34);
-                saveButton.Location = new Point(340, 306);
-                saveButton.Click += (s, args) =>
-                {
-                    Equipment equipment = equipmentBox.SelectedItem as Equipment;
                     var request = new MaintenanceRequest
                     {
-                        EquipmentId = equipment?.EquipmentId ?? 0,
-                        IssueDescription = issueBox.Text.Trim(),
-                        AssignedTechnician = technicianBox.Text.Trim(),
-                        ScheduledDate = dateCheck.Checked ? datePicker.Value.Date : (DateTime?)null
+                        EquipmentId = (equipmentBox.SelectedItem as Choice)?.Id ?? 0,
+                        IssueDescription = issue.Text.Trim(),
+                        AssignedTechnician = technician.Text.Trim(),
+                        Vendor = vendor.Text.Trim(),
+                        ScheduledDate = schedule.Checked ? schedule.Value.Date : (DateTime?)null
                     };
                     string error;
-                    if (!manager.Create(request, out error))
-                    {
-                        MessageBox.Show(error, "Work order not created", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    dialog.DialogResult = DialogResult.OK;
-                    dialog.Close();
-                };
-                dialog.Controls.AddRange(new Control[] { equipmentLabel, equipmentBox, issueLabel, issueBox, technicianLabel, technicianBox, dateCheck, datePicker, cancelButton, saveButton });
-                dialog.CancelButton = cancelButton;
-                dialog.AcceptButton = saveButton;
-
-                if (dialog.ShowDialog(this) != DialogResult.OK)
-                    return;
+                    return manager.Create(request, out error) ? null : error;
+                },
+                new Dialogs.Field("Equipment", equipmentBox),
+                new Dialogs.Field("Describe the issue (required)", issue),
+                new Dialogs.Field("Assigned technician (optional)", technician),
+                new Dialogs.Field("Vendor (optional)", vendor),
+                new Dialogs.Field("Scheduled date (tick to schedule)", schedule)))
                 LoadWorkOrders();
-                MessageBox.Show("Work order created and saved.", "Maintenance", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+        }
+
+        private MaintenanceRequest SelectedRequest()
+        {
+            if (grid.SelectedRows.Count == 0 || !(grid.SelectedRows[0].Tag is int))
+                return null;
+            return manager.GetById((int)grid.SelectedRows[0].Tag);
         }
 
         private void UpdateSelectedWorkOrder(object sender, EventArgs e)
         {
-            if (grid.SelectedRows.Count == 0 || !(grid.SelectedRows[0].Tag is int))
+            MaintenanceRequest request = SelectedRequest();
+            if (request == null)
             {
                 MessageBox.Show("Select a work order first.", "No work order selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
-            int requestId = (int)grid.SelectedRows[0].Tag;
-            MaintenanceRequest request = InMemoryStore.MaintenanceRequests.FirstOrDefault(item => item.MaintenanceRequestId == requestId);
-            if (request == null)
+            var next = MaintenanceManager.NextStatuses(request.Status);
+            if (next.Count == 0)
+            {
+                MessageBox.Show("This work order is closed and kept as history.", "Work order closed", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
+            }
 
-            MaintenanceStatus[] allowedStatuses = { MaintenanceStatus.Reported, MaintenanceStatus.Scheduled, MaintenanceStatus.InProgress, MaintenanceStatus.Completed, MaintenanceStatus.Cancelled };
-            using (var dialog = new Form
+            var statusBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            foreach (MaintenanceStatus status in next)
+                statusBox.Items.Add(status);
+            var technician = Dialogs.TextInput(request.AssignedTechnician);
+            var vendor = Dialogs.TextInput(request.Vendor);
+            var cost = new NumericUpDown { Maximum = 100000000, DecimalPlaces = 2, Value = Math.Max(0, request.Cost) };
+            var work = Dialogs.MultilineInput(request.WorkPerformed);
+            var scheduled = new DateTimePicker { Value = request.ScheduledDate ?? DateTime.Today };
+            var completed = new DateTimePicker { Value = DateTime.Today };
+            statusBox.SelectedIndexChanged += (s, args) =>
             {
-                Text = "Update work order status",
-                ClientSize = new Size(360, 150),
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                StartPosition = FormStartPosition.CenterParent,
-                MinimizeBox = false,
-                MaximizeBox = false,
-                Font = new Font("Segoe UI", 9F)
-            })
-            {
-                var label = new Label { Text = "Choose the new status", Location = new Point(18, 18), AutoSize = true };
-                var statusBox = new ComboBox { Location = new Point(18, 44), Size = new Size(324, 28), DropDownStyle = ComboBoxStyle.DropDownList, DataSource = allowedStatuses };
-                statusBox.SelectedItem = request.Status;
-                var cancelButton = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(160, 98), Size = new Size(80, 32) };
-                var saveButton = new Button { Text = "Save", DialogResult = DialogResult.OK, Location = new Point(252, 98), Size = new Size(90, 32) };
-                dialog.Controls.AddRange(new Control[] { label, statusBox, cancelButton, saveButton });
-                dialog.CancelButton = cancelButton;
-                dialog.AcceptButton = saveButton;
-                if (dialog.ShowDialog(this) != DialogResult.OK)
-                    return;
+                var chosen = (MaintenanceStatus)statusBox.SelectedItem;
+                scheduled.Enabled = chosen == MaintenanceStatus.Scheduled;
+                completed.Enabled = chosen == MaintenanceStatus.Completed;
+            };
+            statusBox.SelectedIndex = 0;
+            scheduled.Enabled = next[0] == MaintenanceStatus.Scheduled;
+            completed.Enabled = next[0] == MaintenanceStatus.Completed;
 
-                string error;
-                if (!manager.UpdateStatus(requestId, (MaintenanceStatus)statusBox.SelectedItem, out error))
+            if (Dialogs.Show(this, "Update work order #" + request.MaintenanceRequestId, "Save", () =>
                 {
-                    MessageBox.Show(error, "Status not updated", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
+                    var details = new MaintenanceRequest
+                    {
+                        AssignedTechnician = technician.Text,
+                        Vendor = vendor.Text,
+                        Cost = cost.Value,
+                        WorkPerformed = work.Text,
+                        ScheduledDate = scheduled.Value.Date,
+                        CompletedDate = completed.Value.Date
+                    };
+                    string error;
+                    return manager.UpdateStatus(request.MaintenanceRequestId, (MaintenanceStatus)statusBox.SelectedItem, details, out error) ? null : error;
+                },
+                new Dialogs.Field("New status (current: " + ReportManager.SpaceOut(request.Status.ToString()) + ")", statusBox),
+                new Dialogs.Field("Technician (required to complete)", technician),
+                new Dialogs.Field("Vendor", vendor),
+                new Dialogs.Field("Cost", cost),
+                new Dialogs.Field("Work performed (required to complete)", work),
+                new Dialogs.Field("Scheduled date", scheduled),
+                new Dialogs.Field("Completed date", completed)))
                 LoadWorkOrders();
+        }
+
+        private void ShowServiceHistory(object sender, EventArgs e)
+        {
+            using (var viewer = new ServiceHistoryForm(SelectedRequest()?.EquipmentId))
+                viewer.ShowDialog(this);
+        }
+
+        private sealed class Choice
+        {
+            public int Id;
+            public string Text;
+
+            public override string ToString()
+            {
+                return Text;
             }
         }
     }

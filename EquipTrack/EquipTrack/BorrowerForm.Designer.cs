@@ -1,28 +1,8 @@
-using System.ComponentModel;
-using System.Drawing;
-using System.Windows.Forms;
-
 namespace EquipTrack
 {
     partial class BorrowerForm
     {
-        private Label lblTitle;
-        private Label lblCode;
-        private TextBox txtCode;
-        private Label lblName;
-        private TextBox txtName;
-        private Label lblDepartment;
-        private TextBox txtDepartment;
-        private Label lblContact;
-        private TextBox txtContact;
-        private Label lblLimit;
-        private NumericUpDown numLimit;
-        private CheckBox chkEligible;
-        private Button btnSave;
-        private Button btnClear;
-        private Label lblMessage;
-        private DataGridView grid;
-
+        private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Panel pnlSidebar;
         private System.Windows.Forms.Label lblBrand;
         private System.Windows.Forms.Button btnNavDashboard;
@@ -34,30 +14,40 @@ namespace EquipTrack
         private System.Windows.Forms.Button btnNavMaintenance;
         private System.Windows.Forms.Button btnNavReports;
         private System.Windows.Forms.Label lblUser;
-        private Panel pnlBorrowerDetails;
-
+        private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.Panel pnlBorrowerDetails;
+        private System.Windows.Forms.Label lblCode;
+        private System.Windows.Forms.TextBox txtCode;
+        private System.Windows.Forms.Label lblLastName;
+        private System.Windows.Forms.TextBox txtLastName;
+        private System.Windows.Forms.Label lblFirstName;
+        private System.Windows.Forms.TextBox txtFirstName;
+        private System.Windows.Forms.Label lblMiddleName;
+        private System.Windows.Forms.TextBox txtMiddleName;
+        private System.Windows.Forms.Label lblDepartment;
+        private System.Windows.Forms.TextBox txtDepartment;
+        private System.Windows.Forms.Label lblContact;
+        private System.Windows.Forms.TextBox txtContact;
+        private System.Windows.Forms.Label lblLimit;
+        private System.Windows.Forms.NumericUpDown numLimit;
+        private System.Windows.Forms.CheckBox chkActive;
+        private System.Windows.Forms.Label lblMessage;
+        private System.Windows.Forms.Button btnSuspend;
+        private System.Windows.Forms.Button btnReinstate;
+        private System.Windows.Forms.Button btnClear;
+        private System.Windows.Forms.Button btnSave;
+        private System.Windows.Forms.DataGridView grid;
+        private System.Windows.Forms.Label lblHistory;
+        private System.Windows.Forms.DataGridView dgvHistory;
+        private System.Windows.Forms.Label lblStanding;
+        private System.Windows.Forms.TextBox txtStanding;
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null)) components.Dispose();
+            base.Dispose(disposing);
+        }
         private void InitializeComponent()
         {
-            this.pnlBorrowerDetails = new Panel();
-            this.lblTitle = new Label();
-            this.lblCode = new Label();
-            this.txtCode = new TextBox();
-            this.lblName = new Label();
-            this.txtName = new TextBox();
-            this.lblDepartment = new Label();
-            this.txtDepartment = new TextBox();
-            this.lblContact = new Label();
-            this.txtContact = new TextBox();
-            this.lblLimit = new Label();
-            this.numLimit = new NumericUpDown();
-            this.chkEligible = new CheckBox();
-            this.btnSave = new Button();
-            this.btnClear = new Button();
-            this.lblMessage = new Label();
-            this.grid = new DataGridView();
-            ((ISupportInitialize)this.numLimit).BeginInit();
-            ((ISupportInitialize)this.grid).BeginInit();
-            this.SuspendLayout();
             this.pnlSidebar = new System.Windows.Forms.Panel();
             this.lblBrand = new System.Windows.Forms.Label();
             this.btnNavDashboard = new System.Windows.Forms.Button();
@@ -69,127 +59,37 @@ namespace EquipTrack
             this.btnNavMaintenance = new System.Windows.Forms.Button();
             this.btnNavReports = new System.Windows.Forms.Button();
             this.lblUser = new System.Windows.Forms.Label();
-
-            this.BackColor = Color.FromArgb(245, 246, 250);
-            this.ForeColor = Color.FromArgb(32, 37, 54);
-            this.Font = new Font("Segoe UI", 9F);
-
-            this.lblTitle.Location = new Point(236, 24);
-            this.lblTitle.AutoSize = true;
-            this.lblTitle.Text = "Borrower Management";
-            this.lblTitle.Font = new Font("Segoe UI", 18F, FontStyle.Bold);
-            this.lblTitle.Name = "lblTitle";
-            this.lblTitle.TabIndex = 0;
-
-            this.lblCode.Location = new Point(20, 16);
-            this.lblCode.AutoSize = true;
-            this.lblCode.Text = "Borrower ID";
-            this.lblCode.Name = "lblCode";
-            this.lblCode.TabIndex = 1;
-
-            this.txtCode.Location = new Point(20, 38);
-            this.txtCode.Size = new Size(184, 23);
-            this.txtCode.Name = "txtCode";
-            this.txtCode.TabIndex = 2;
-
-            this.lblName.Location = new Point(224, 16);
-            this.lblName.AutoSize = true;
-            this.lblName.Text = "Full name";
-            this.lblName.Name = "lblName";
-            this.lblName.TabIndex = 3;
-
-            this.txtName.Location = new Point(224, 38);
-            this.txtName.Size = new Size(328, 23);
-            this.txtName.Name = "txtName";
-            this.txtName.TabIndex = 4;
-
-            this.lblDepartment.Location = new Point(572, 16);
-            this.lblDepartment.AutoSize = true;
-            this.lblDepartment.Text = "Department / class";
-            this.lblDepartment.Name = "lblDepartment";
-            this.lblDepartment.TabIndex = 5;
-
-            this.txtDepartment.Location = new Point(572, 38);
-            this.txtDepartment.Size = new Size(426, 23);
-            this.txtDepartment.Name = "txtDepartment";
-            this.txtDepartment.TabIndex = 6;
-
-            this.lblContact.Location = new Point(20, 82);
-            this.lblContact.AutoSize = true;
-            this.lblContact.Text = "Contact";
-            this.lblContact.Name = "lblContact";
-            this.lblContact.TabIndex = 7;
-
-            this.txtContact.Location = new Point(20, 104);
-            this.txtContact.Size = new Size(220, 23);
-            this.txtContact.Name = "txtContact";
-            this.txtContact.TabIndex = 8;
-
-            this.lblLimit.Location = new Point(260, 82);
-            this.lblLimit.AutoSize = true;
-            this.lblLimit.Text = "Limit";
-            this.lblLimit.Name = "lblLimit";
-            this.lblLimit.TabIndex = 9;
-
-            this.numLimit.Location = new Point(260, 104);
-            this.numLimit.Size = new Size(124, 23);
-            this.numLimit.Minimum = 1M;
-            this.numLimit.Maximum = 20M;
-            this.numLimit.Value = 3M;
-            this.numLimit.Name = "numLimit";
-            this.numLimit.TabIndex = 10;
-
-            this.chkEligible.Location = new Point(416, 104);
-            this.chkEligible.Text = "Eligible";
-            this.chkEligible.Checked = true;
-            this.chkEligible.Name = "chkEligible";
-            this.chkEligible.TabIndex = 11;
-
-            this.btnSave.Location = new Point(868, 148);
-            this.btnSave.Size = new Size(130, 30);
-            this.btnSave.Text = "Save borrower";
-            this.btnSave.BackColor = Color.FromArgb(91, 67, 181);
-            this.btnSave.ForeColor = Color.White;
-            this.btnSave.FlatStyle = FlatStyle.Flat;
-            this.btnSave.UseVisualStyleBackColor = false;
-            this.btnSave.FlatAppearance.BorderSize = 0;
-            this.btnSave.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.btnSave.Name = "btnSave";
-            this.btnSave.TabIndex = 12;
-
-            this.btnClear.Location = new Point(774, 148);
-            this.btnClear.Size = new Size(80, 30);
-            this.btnClear.Text = "Clear";
-            this.btnClear.BackColor = Color.White;
-            this.btnClear.ForeColor = Color.FromArgb(91, 67, 181);
-            this.btnClear.FlatStyle = FlatStyle.Flat;
-            this.btnClear.UseVisualStyleBackColor = false;
-            this.btnClear.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
-            this.btnClear.Name = "btnClear";
-            this.btnClear.TabIndex = 13;
-
-            this.lblMessage.Location = new Point(20, 155);
-            this.lblMessage.AutoSize = true;
-            this.lblMessage.Name = "lblMessage";
-            this.lblMessage.TabIndex = 14;
-
-            this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            this.grid.Location = new Point(236, 286);
-            this.grid.Size = new Size(1018, 462);
-            this.grid.BackgroundColor = Color.White;
-            this.grid.GridColor = Color.FromArgb(221, 225, 235);
-            this.grid.EnableHeadersVisualStyles = false;
-            this.grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(239, 235, 250);
-            this.grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(32, 37, 54);
-            this.grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(239, 235, 250);
-            this.grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(32, 37, 54);
-            this.grid.ReadOnly = true;
-            this.grid.AllowUserToAddRows = false;
-            this.grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            this.grid.Name = "grid";
-            this.grid.TabIndex = 15;
-
-
+            this.lblTitle = new System.Windows.Forms.Label();
+            this.pnlBorrowerDetails = new System.Windows.Forms.Panel();
+            this.lblCode = new System.Windows.Forms.Label();
+            this.txtCode = new System.Windows.Forms.TextBox();
+            this.lblLastName = new System.Windows.Forms.Label();
+            this.txtLastName = new System.Windows.Forms.TextBox();
+            this.lblFirstName = new System.Windows.Forms.Label();
+            this.txtFirstName = new System.Windows.Forms.TextBox();
+            this.lblMiddleName = new System.Windows.Forms.Label();
+            this.txtMiddleName = new System.Windows.Forms.TextBox();
+            this.lblDepartment = new System.Windows.Forms.Label();
+            this.txtDepartment = new System.Windows.Forms.TextBox();
+            this.lblContact = new System.Windows.Forms.Label();
+            this.txtContact = new System.Windows.Forms.TextBox();
+            this.lblLimit = new System.Windows.Forms.Label();
+            this.numLimit = new System.Windows.Forms.NumericUpDown();
+            this.chkActive = new System.Windows.Forms.CheckBox();
+            this.lblMessage = new System.Windows.Forms.Label();
+            this.btnSuspend = new System.Windows.Forms.Button();
+            this.btnReinstate = new System.Windows.Forms.Button();
+            this.btnClear = new System.Windows.Forms.Button();
+            this.btnSave = new System.Windows.Forms.Button();
+            this.grid = new System.Windows.Forms.DataGridView();
+            this.lblHistory = new System.Windows.Forms.Label();
+            this.dgvHistory = new System.Windows.Forms.DataGridView();
+            this.lblStanding = new System.Windows.Forms.Label();
+            this.txtStanding = new System.Windows.Forms.TextBox();
+            ((System.ComponentModel.ISupportInitialize)(this.numLimit)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.grid)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvHistory)).BeginInit();
+            this.SuspendLayout();
             // pnlSidebar
             this.pnlSidebar.Name = "pnlSidebar";
             this.pnlSidebar.Location = new System.Drawing.Point(0, 0);
@@ -333,37 +233,232 @@ namespace EquipTrack
             this.lblUser.BackColor = System.Drawing.ColorTranslator.FromHtml("#202334");
             this.lblUser.ForeColor = System.Drawing.ColorTranslator.FromHtml("#CBD5E1");
             this.pnlSidebar.Controls.Add(this.lblUser);
+            // lblTitle
+            this.lblTitle.Name = "lblTitle";
+            this.lblTitle.Location = new System.Drawing.Point(236, 20);
+            this.lblTitle.Size = new System.Drawing.Size(500, 36);
+            this.lblTitle.Text = "Borrower Management";
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 18F, System.Drawing.FontStyle.Bold);
+            this.Controls.Add(this.lblTitle);
+            // pnlBorrowerDetails
+            this.pnlBorrowerDetails.Name = "pnlBorrowerDetails";
+            this.pnlBorrowerDetails.Location = new System.Drawing.Point(236, 72);
+            this.pnlBorrowerDetails.Size = new System.Drawing.Size(1018, 196);
+            this.pnlBorrowerDetails.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.Controls.Add(this.pnlBorrowerDetails);
+            // lblCode
+            this.lblCode.Name = "lblCode";
+            this.lblCode.Location = new System.Drawing.Point(20, 16);
+            this.lblCode.Size = new System.Drawing.Size(180, 18);
+            this.lblCode.Text = "BORROWER ID (AUTO)";
+            this.lblCode.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblCode.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblCode);
+            // txtCode
+            this.txtCode.Name = "txtCode";
+            this.txtCode.Location = new System.Drawing.Point(20, 38);
+            this.txtCode.Size = new System.Drawing.Size(160, 23);
+            this.txtCode.ReadOnly = true;
+            this.txtCode.TabStop = false;
+            this.txtCode.BackColor = System.Drawing.ColorTranslator.FromHtml("#F1F3F8");
+            this.txtCode.MaxLength = 30;
+            this.pnlBorrowerDetails.Controls.Add(this.txtCode);
+            // lblLastName
+            this.lblLastName.Name = "lblLastName";
+            this.lblLastName.Location = new System.Drawing.Point(200, 16);
+            this.lblLastName.Size = new System.Drawing.Size(260, 18);
+            this.lblLastName.Text = "LAST NAME";
+            this.lblLastName.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblLastName.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblLastName);
+            // txtLastName
+            this.txtLastName.Name = "txtLastName";
+            this.txtLastName.Location = new System.Drawing.Point(200, 38);
+            this.txtLastName.Size = new System.Drawing.Size(260, 23);
+            this.txtLastName.MaxLength = 60;
+            this.pnlBorrowerDetails.Controls.Add(this.txtLastName);
+            // lblFirstName
+            this.lblFirstName.Name = "lblFirstName";
+            this.lblFirstName.Location = new System.Drawing.Point(480, 16);
+            this.lblFirstName.Size = new System.Drawing.Size(260, 18);
+            this.lblFirstName.Text = "FIRST NAME";
+            this.lblFirstName.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblFirstName.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblFirstName);
+            // txtFirstName
+            this.txtFirstName.Name = "txtFirstName";
+            this.txtFirstName.Location = new System.Drawing.Point(480, 38);
+            this.txtFirstName.Size = new System.Drawing.Size(260, 23);
+            this.txtFirstName.MaxLength = 60;
+            this.pnlBorrowerDetails.Controls.Add(this.txtFirstName);
+            // lblMiddleName
+            this.lblMiddleName.Name = "lblMiddleName";
+            this.lblMiddleName.Location = new System.Drawing.Point(760, 16);
+            this.lblMiddleName.Size = new System.Drawing.Size(238, 18);
+            this.lblMiddleName.Text = "MIDDLE NAME (OPTIONAL)";
+            this.lblMiddleName.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblMiddleName.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblMiddleName);
+            // txtMiddleName
+            this.txtMiddleName.Name = "txtMiddleName";
+            this.txtMiddleName.Location = new System.Drawing.Point(760, 38);
+            this.txtMiddleName.Size = new System.Drawing.Size(238, 23);
+            this.txtMiddleName.MaxLength = 60;
+            this.pnlBorrowerDetails.Controls.Add(this.txtMiddleName);
+            // lblDepartment
+            this.lblDepartment.Name = "lblDepartment";
+            this.lblDepartment.Location = new System.Drawing.Point(20, 82);
+            this.lblDepartment.Size = new System.Drawing.Size(300, 18);
+            this.lblDepartment.Text = "DEPARTMENT / CLASS";
+            this.lblDepartment.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblDepartment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblDepartment);
+            // txtDepartment
+            this.txtDepartment.Name = "txtDepartment";
+            this.txtDepartment.Location = new System.Drawing.Point(20, 104);
+            this.txtDepartment.Size = new System.Drawing.Size(360, 23);
+            this.txtDepartment.MaxLength = 120;
+            this.pnlBorrowerDetails.Controls.Add(this.txtDepartment);
+            // lblContact
+            this.lblContact.Name = "lblContact";
+            this.lblContact.Location = new System.Drawing.Point(400, 82);
+            this.lblContact.Size = new System.Drawing.Size(200, 18);
+            this.lblContact.Text = "CONTACT";
+            this.lblContact.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblContact.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblContact);
+            // txtContact
+            this.txtContact.Name = "txtContact";
+            this.txtContact.Location = new System.Drawing.Point(400, 104);
+            this.txtContact.Size = new System.Drawing.Size(220, 23);
+            this.txtContact.MaxLength = 40;
+            this.pnlBorrowerDetails.Controls.Add(this.txtContact);
+            // lblLimit
+            this.lblLimit.Name = "lblLimit";
+            this.lblLimit.Location = new System.Drawing.Point(640, 82);
+            this.lblLimit.Size = new System.Drawing.Size(130, 18);
+            this.lblLimit.Text = "BORROWING LIMIT";
+            this.lblLimit.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblLimit.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlBorrowerDetails.Controls.Add(this.lblLimit);
+            // numLimit
+            this.numLimit.Name = "numLimit";
+            this.numLimit.Location = new System.Drawing.Point(640, 104);
+            this.numLimit.Size = new System.Drawing.Size(124, 23);
+            this.numLimit.Minimum = 1M;
+            this.numLimit.Maximum = 20M;
+            this.numLimit.Value = 3M;
+            this.pnlBorrowerDetails.Controls.Add(this.numLimit);
+            // chkActive
+            this.chkActive.Name = "chkActive";
+            this.chkActive.Location = new System.Drawing.Point(790, 104);
+            this.chkActive.Size = new System.Drawing.Size(100, 24);
+            this.chkActive.Text = "Active";
+            this.chkActive.Checked = true;
+            this.pnlBorrowerDetails.Controls.Add(this.chkActive);
+            // lblMessage
+            this.lblMessage.Name = "lblMessage";
+            this.lblMessage.Location = new System.Drawing.Point(20, 155);
+            this.lblMessage.Size = new System.Drawing.Size(480, 24);
+            this.pnlBorrowerDetails.Controls.Add(this.lblMessage);
+            // btnSuspend
+            this.btnSuspend.Name = "btnSuspend";
+            this.btnSuspend.Location = new System.Drawing.Point(522, 148);
+            this.btnSuspend.Size = new System.Drawing.Size(110, 30);
+            this.btnSuspend.Text = "Suspend";
+            this.btnSuspend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSuspend.UseVisualStyleBackColor = false;
+            this.btnSuspend.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnSuspend.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnSuspend.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnSuspend.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.pnlBorrowerDetails.Controls.Add(this.btnSuspend);
+            // btnReinstate
+            this.btnReinstate.Name = "btnReinstate";
+            this.btnReinstate.Location = new System.Drawing.Point(642, 148);
+            this.btnReinstate.Size = new System.Drawing.Size(110, 30);
+            this.btnReinstate.Text = "Reinstate";
+            this.btnReinstate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnReinstate.UseVisualStyleBackColor = false;
+            this.btnReinstate.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnReinstate.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnReinstate.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnReinstate.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.pnlBorrowerDetails.Controls.Add(this.btnReinstate);
+            // btnClear
+            this.btnClear.Name = "btnClear";
+            this.btnClear.Location = new System.Drawing.Point(774, 148);
+            this.btnClear.Size = new System.Drawing.Size(80, 30);
+            this.btnClear.Text = "Clear";
+            this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClear.UseVisualStyleBackColor = false;
+            this.btnClear.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnClear.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnClear.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnClear.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.pnlBorrowerDetails.Controls.Add(this.btnClear);
+            // btnSave
+            this.btnSave.Name = "btnSave";
+            this.btnSave.Location = new System.Drawing.Point(868, 148);
+            this.btnSave.Size = new System.Drawing.Size(130, 30);
+            this.btnSave.Text = "Save borrower";
+            this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSave.UseVisualStyleBackColor = false;
+            this.btnSave.BackColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnSave.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnSave.FlatAppearance.BorderSize = 0;
+            this.btnSave.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.pnlBorrowerDetails.Controls.Add(this.btnSave);
+            // grid
+            this.grid.Name = "grid";
+            this.grid.Location = new System.Drawing.Point(236, 282);
+            this.grid.Size = new System.Drawing.Size(640, 250);
+            this.Controls.Add(this.grid);
+            // lblHistory
+            this.lblHistory.Name = "lblHistory";
+            this.lblHistory.Location = new System.Drawing.Point(236, 542);
+            this.lblHistory.Size = new System.Drawing.Size(300, 18);
+            this.lblHistory.Text = "CHECKOUT HISTORY";
+            this.lblHistory.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblHistory.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.Controls.Add(this.lblHistory);
+            // dgvHistory
+            this.dgvHistory.Name = "dgvHistory";
+            this.dgvHistory.Location = new System.Drawing.Point(236, 564);
+            this.dgvHistory.Size = new System.Drawing.Size(640, 184);
+            this.Controls.Add(this.dgvHistory);
+            // lblStanding
+            this.lblStanding.Name = "lblStanding";
+            this.lblStanding.Location = new System.Drawing.Point(892, 282);
+            this.lblStanding.Size = new System.Drawing.Size(300, 18);
+            this.lblStanding.Text = "STANDING";
+            this.lblStanding.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblStanding.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.Controls.Add(this.lblStanding);
+            // txtStanding
+            this.txtStanding.Name = "txtStanding";
+            this.txtStanding.Location = new System.Drawing.Point(892, 304);
+            this.txtStanding.Size = new System.Drawing.Size(362, 444);
+            this.txtStanding.Multiline = true;
+            this.txtStanding.ReadOnly = true;
+            this.txtStanding.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txtStanding.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.txtStanding.MaxLength = 32767;
+            this.Controls.Add(this.txtStanding);
+            // BorrowerForm
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.ColorTranslator.FromHtml("#F5F6FA");
+            this.ForeColor = System.Drawing.ColorTranslator.FromHtml("#202536");
+            this.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
             this.ClientSize = new System.Drawing.Size(1280, 780);
+            this.Name = "BorrowerForm";
+            this.Text = "Borrowers - EquipTrack";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
-            this.Text = "Borrowers - EquipTrack";
-            this.Name = "BorrowerForm";
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.Controls.Add(this.lblTitle);
-            this.pnlBorrowerDetails.Name = "pnlBorrowerDetails";
-            this.pnlBorrowerDetails.BackColor = Color.White;
-            this.pnlBorrowerDetails.Location = new Point(236, 72);
-            this.pnlBorrowerDetails.Size = new Size(1018, 196);
-            this.pnlBorrowerDetails.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            this.Controls.Add(this.pnlBorrowerDetails);
-            this.pnlBorrowerDetails.Controls.Add(this.lblCode);
-            this.pnlBorrowerDetails.Controls.Add(this.txtCode);
-            this.pnlBorrowerDetails.Controls.Add(this.lblName);
-            this.pnlBorrowerDetails.Controls.Add(this.txtName);
-            this.pnlBorrowerDetails.Controls.Add(this.lblDepartment);
-            this.pnlBorrowerDetails.Controls.Add(this.txtDepartment);
-            this.pnlBorrowerDetails.Controls.Add(this.lblContact);
-            this.pnlBorrowerDetails.Controls.Add(this.txtContact);
-            this.pnlBorrowerDetails.Controls.Add(this.lblLimit);
-            this.pnlBorrowerDetails.Controls.Add(this.numLimit);
-            this.pnlBorrowerDetails.Controls.Add(this.chkEligible);
-            this.pnlBorrowerDetails.Controls.Add(this.btnSave);
-            this.pnlBorrowerDetails.Controls.Add(this.btnClear);
-            this.pnlBorrowerDetails.Controls.Add(this.lblMessage);
-            this.Controls.Add(this.grid);
-            ((ISupportInitialize)this.numLimit).EndInit();
-            ((ISupportInitialize)this.grid).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numLimit)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.grid)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvHistory)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
