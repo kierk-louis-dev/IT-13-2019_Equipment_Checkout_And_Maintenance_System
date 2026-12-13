@@ -19,6 +19,7 @@ namespace EquipTrack
         private TextBox txtNotes;
         private Button btnSubmit;
         private DataGridView grid;
+        private Label lblRequests;
 
         private System.Windows.Forms.Panel pnlSidebar;
         private System.Windows.Forms.Label lblBrand;
@@ -38,12 +39,9 @@ namespace EquipTrack
         private ComboBox cmbLocation;
         private Label lblQuantity;
         private NumericUpDown numQuantity;
-        private CheckBox chkShowBooked;
         private Button btnApprove;
         private Button btnDecline;
         private Button btnCancelReservation;
-        private Button btnWaitlist;
-        private Button btnPromote;
 
         private void InitializeComponent()
         {
@@ -54,12 +52,9 @@ namespace EquipTrack
             this.cmbLocation = new ComboBox();
             this.lblQuantity = new Label();
             this.numQuantity = new NumericUpDown();
-            this.chkShowBooked = new CheckBox();
             this.btnApprove = new Button();
             this.btnDecline = new Button();
             this.btnCancelReservation = new Button();
-            this.btnWaitlist = new Button();
-            this.btnPromote = new Button();
             this.lblTitle = new Label();
             this.lblBorrower = new Label();
             this.cmbBorrower = new ComboBox();
@@ -73,6 +68,7 @@ namespace EquipTrack
             this.txtNotes = new TextBox();
             this.btnSubmit = new Button();
             this.grid = new DataGridView();
+            this.lblRequests = new Label();
             var headerStyle = new DataGridViewCellStyle();
             var cellStyle = new DataGridViewCellStyle();
             ((ISupportInitialize)this.grid).BeginInit();
@@ -180,8 +176,8 @@ namespace EquipTrack
             this.btnSubmit.Name = "btnSubmit";
             this.btnSubmit.TabIndex = 11;
 
-            this.grid.Location = new Point(236, 286);
-            this.grid.Size = new Size(1018, 462);
+            this.grid.Location = new Point(236, 318);
+            this.grid.Size = new Size(1018, 430);
             this.grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             this.grid.ReadOnly = true;
             this.grid.MultiSelect = false;
@@ -407,13 +403,9 @@ namespace EquipTrack
             this.numQuantity.Value = 1;
             this.pnlRequest.Controls.Add(this.numQuantity);
 
-            this.chkShowBooked.Location = new Point(862, 38);
-            this.chkShowBooked.Size = new Size(140, 23);
-            this.chkShowBooked.Name = "chkShowBooked";
-            this.chkShowBooked.Text = "Include booked";
-            this.pnlRequest.Controls.Add(this.chkShowBooked);
 
-            this.btnApprove.Location = new Point(20, 148);
+            this.btnApprove.Location = new Point(924, 280);
+            this.btnApprove.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             this.btnApprove.Size = new Size(110, 30);
             this.btnApprove.Text = "Approve";
             this.btnApprove.BackColor = ColorTranslator.FromHtml("#065F46");
@@ -424,9 +416,10 @@ namespace EquipTrack
             this.btnApprove.Name = "btnApprove";
             this.btnApprove.FlatAppearance.BorderSize = 0;
             this.btnApprove.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.pnlRequest.Controls.Add(this.btnApprove);
+            this.Controls.Add(this.btnApprove);
 
-            this.btnDecline.Location = new Point(140, 148);
+            this.btnDecline.Location = new Point(1034, 280);
+            this.btnDecline.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             this.btnDecline.Size = new Size(110, 30);
             this.btnDecline.Text = "Decline";
             this.btnDecline.BackColor = ColorTranslator.FromHtml("#991B1B");
@@ -437,11 +430,12 @@ namespace EquipTrack
             this.btnDecline.Name = "btnDecline";
             this.btnDecline.FlatAppearance.BorderSize = 0;
             this.btnDecline.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.pnlRequest.Controls.Add(this.btnDecline);
+            this.Controls.Add(this.btnDecline);
 
-            this.btnCancelReservation.Location = new Point(260, 148);
+            this.btnCancelReservation.Location = new Point(1144, 280);
+            this.btnCancelReservation.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             this.btnCancelReservation.Size = new Size(110, 30);
-            this.btnCancelReservation.Text = "Cancel selected";
+            this.btnCancelReservation.Text = "Cancel";
             this.btnCancelReservation.BackColor = ColorTranslator.FromHtml("#475569");
             this.btnCancelReservation.ForeColor = Color.White;
             this.btnCancelReservation.FlatStyle = FlatStyle.Flat;
@@ -450,33 +444,15 @@ namespace EquipTrack
             this.btnCancelReservation.Name = "btnCancelReservation";
             this.btnCancelReservation.FlatAppearance.BorderSize = 0;
             this.btnCancelReservation.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.pnlRequest.Controls.Add(this.btnCancelReservation);
+            this.Controls.Add(this.btnCancelReservation);
 
-            this.btnWaitlist.Location = new Point(380, 148);
-            this.btnWaitlist.Size = new Size(110, 30);
-            this.btnWaitlist.Text = "Waitlist";
-            this.btnWaitlist.BackColor = Color.White;
-            this.btnWaitlist.ForeColor = Color.FromArgb(91, 67, 181);
-            this.btnWaitlist.FlatStyle = FlatStyle.Flat;
-            this.btnWaitlist.UseVisualStyleBackColor = false;
-            this.btnWaitlist.Cursor = Cursors.Hand;
-            this.btnWaitlist.Name = "btnWaitlist";
-            this.btnWaitlist.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
-            this.btnWaitlist.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.pnlRequest.Controls.Add(this.btnWaitlist);
 
-            this.btnPromote.Location = new Point(500, 148);
-            this.btnPromote.Size = new Size(150, 30);
-            this.btnPromote.Text = "Promote waitlisted";
-            this.btnPromote.BackColor = Color.White;
-            this.btnPromote.ForeColor = Color.FromArgb(91, 67, 181);
-            this.btnPromote.FlatStyle = FlatStyle.Flat;
-            this.btnPromote.UseVisualStyleBackColor = false;
-            this.btnPromote.Cursor = Cursors.Hand;
-            this.btnPromote.Name = "btnPromote";
-            this.btnPromote.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
-            this.btnPromote.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.pnlRequest.Controls.Add(this.btnPromote);
+            this.lblRequests.Location = new Point(236, 283);
+            this.lblRequests.AutoSize = true;
+            this.lblRequests.Text = "Requests";
+            this.lblRequests.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            this.lblRequests.Name = "lblRequests";
+            this.Controls.Add(this.lblRequests);
             this.Controls.Add(this.grid);
             ((ISupportInitialize)this.grid).EndInit();
             this.ResumeLayout(false);
