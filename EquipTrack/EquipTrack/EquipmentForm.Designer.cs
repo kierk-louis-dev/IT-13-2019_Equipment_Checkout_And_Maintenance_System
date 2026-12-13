@@ -59,6 +59,10 @@ namespace EquipTrack
         }
 
         private System.Windows.Forms.Panel pnlFilters;
+        private System.Windows.Forms.Button btnTransfer;
+        private System.Windows.Forms.Button btnWriteOff;
+        private System.Windows.Forms.Button btnCategories;
+        private System.Windows.Forms.Button btnLocations;
 
         private void InitializeComponent()
         {
@@ -107,6 +111,58 @@ namespace EquipTrack
             this.btnEditItem = new System.Windows.Forms.Button();
             this.btnItemHistory = new System.Windows.Forms.Button();
             this.btnRetire = new System.Windows.Forms.Button();
+            this.btnTransfer = new System.Windows.Forms.Button();
+            this.btnWriteOff = new System.Windows.Forms.Button();
+            this.btnLocations = new System.Windows.Forms.Button();
+            this.btnCategories = new System.Windows.Forms.Button();
+            // btnTransfer
+            this.btnTransfer.Name = "btnTransfer";
+            this.btnTransfer.Location = new System.Drawing.Point(844, 18);
+            this.btnTransfer.Size = new System.Drawing.Size(110, 34);
+            this.btnTransfer.Text = "Transfer";
+            this.btnTransfer.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnTransfer.UseVisualStyleBackColor = false;
+            this.btnTransfer.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnTransfer.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnTransfer.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnTransfer.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.Controls.Add(this.btnTransfer);
+            // btnWriteOff
+            this.btnWriteOff.Name = "btnWriteOff";
+            this.btnWriteOff.Location = new System.Drawing.Point(724, 18);
+            this.btnWriteOff.Size = new System.Drawing.Size(110, 34);
+            this.btnWriteOff.Text = "Write off";
+            this.btnWriteOff.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnWriteOff.UseVisualStyleBackColor = false;
+            this.btnWriteOff.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnWriteOff.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnWriteOff.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnWriteOff.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.Controls.Add(this.btnWriteOff);
+            // btnLocations
+            this.btnLocations.Name = "btnLocations";
+            this.btnLocations.Location = new System.Drawing.Point(614, 18);
+            this.btnLocations.Size = new System.Drawing.Size(100, 34);
+            this.btnLocations.Text = "Locations";
+            this.btnLocations.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLocations.UseVisualStyleBackColor = false;
+            this.btnLocations.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnLocations.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnLocations.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnLocations.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.Controls.Add(this.btnLocations);
+            // btnCategories
+            this.btnCategories.Name = "btnCategories";
+            this.btnCategories.Location = new System.Drawing.Point(504, 18);
+            this.btnCategories.Size = new System.Drawing.Size(100, 34);
+            this.btnCategories.Text = "Categories";
+            this.btnCategories.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCategories.UseVisualStyleBackColor = false;
+            this.btnCategories.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnCategories.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnCategories.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnCategories.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.Controls.Add(this.btnCategories);
             // pnlSidebar
             this.pnlSidebar.Name = "pnlSidebar";
             this.pnlSidebar.Location = new System.Drawing.Point(0, 0);

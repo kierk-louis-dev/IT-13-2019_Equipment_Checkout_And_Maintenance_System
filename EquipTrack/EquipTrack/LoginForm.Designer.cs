@@ -7,8 +7,6 @@ namespace EquipTrack
         private System.Windows.Forms.Label lblBrand;
         private System.Windows.Forms.Label lblTag;
         private System.Windows.Forms.Label lblSignIn;
-        private System.Windows.Forms.Label lblRole;
-        private System.Windows.Forms.ComboBox cmbRole;
         private System.Windows.Forms.Label lblUsername;
         private System.Windows.Forms.TextBox txtUsername;
         private System.Windows.Forms.Label lblPassword;
@@ -30,8 +28,6 @@ namespace EquipTrack
             lblBrand = new System.Windows.Forms.Label();
             lblTag = new System.Windows.Forms.Label();
             lblSignIn = new System.Windows.Forms.Label();
-            lblRole = new System.Windows.Forms.Label();
-            cmbRole = new System.Windows.Forms.ComboBox();
             lblUsername = new System.Windows.Forms.Label();
             txtUsername = new System.Windows.Forms.TextBox();
             lblPassword = new System.Windows.Forms.Label();
@@ -85,32 +81,11 @@ namespace EquipTrack
             lblSignIn.Text = "Sign in";
             lblSignIn.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // lblRole
-            // 
-            lblRole.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
-            lblRole.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblRole.Location = new System.Drawing.Point(32, 100);
-            lblRole.Name = "lblRole";
-            lblRole.Size = new System.Drawing.Size(336, 18);
-            lblRole.TabIndex = 4;
-            lblRole.Text = "ROLE";
-            lblRole.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // cmbRole
-            // 
-            cmbRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            cmbRole.Items.AddRange(new object[] { "Admin / Equipment Manager", "Staff", "Borrower" });
-            cmbRole.Location = new System.Drawing.Point(32, 122);
-            cmbRole.Name = "cmbRole";
-            cmbRole.Size = new System.Drawing.Size(336, 23);
-            cmbRole.TabIndex = 5;
-            cmbRole.SelectedIndexChanged += cmbRole_SelectedIndexChanged;
-            // 
             // lblUsername
             // 
             lblUsername.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             lblUsername.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblUsername.Location = new System.Drawing.Point(32, 172);
+            lblUsername.Location = new System.Drawing.Point(32, 100);
             lblUsername.Name = "lblUsername";
             lblUsername.Size = new System.Drawing.Size(336, 18);
             lblUsername.TabIndex = 6;
@@ -120,7 +95,7 @@ namespace EquipTrack
             // txtUsername
             // 
             txtUsername.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            txtUsername.Location = new System.Drawing.Point(32, 194);
+            txtUsername.Location = new System.Drawing.Point(32, 122);
             txtUsername.Name = "txtUsername";
             txtUsername.Size = new System.Drawing.Size(336, 23);
             txtUsername.TabIndex = 7;
@@ -129,7 +104,7 @@ namespace EquipTrack
             // 
             lblPassword.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             lblPassword.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblPassword.Location = new System.Drawing.Point(32, 244);
+            lblPassword.Location = new System.Drawing.Point(32, 172);
             lblPassword.Name = "lblPassword";
             lblPassword.Size = new System.Drawing.Size(336, 18);
             lblPassword.TabIndex = 8;
@@ -139,7 +114,7 @@ namespace EquipTrack
             // txtPassword
             // 
             txtPassword.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            txtPassword.Location = new System.Drawing.Point(32, 266);
+            txtPassword.Location = new System.Drawing.Point(32, 194);
             txtPassword.Name = "txtPassword";
             txtPassword.Size = new System.Drawing.Size(336, 23);
             txtPassword.TabIndex = 9;
@@ -152,7 +127,7 @@ namespace EquipTrack
             btnSignIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             btnSignIn.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             btnSignIn.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
-            btnSignIn.Location = new System.Drawing.Point(32, 325);
+            btnSignIn.Location = new System.Drawing.Point(32, 253);
             btnSignIn.Name = "btnSignIn";
             btnSignIn.Size = new System.Drawing.Size(336, 42);
             btnSignIn.TabIndex = 10;
@@ -168,12 +143,10 @@ namespace EquipTrack
             Controls.Add(pnlBrand);
             pnlSignIn.Name = "pnlSignIn";
             pnlSignIn.BackColor = System.Drawing.Color.White;
-            pnlSignIn.Location = new System.Drawing.Point(365, 72);
-            pnlSignIn.Size = new System.Drawing.Size(400, 396);
+            pnlSignIn.Location = new System.Drawing.Point(365, 108);
+            pnlSignIn.Size = new System.Drawing.Size(400, 324);
             Controls.Add(pnlSignIn);
             pnlSignIn.Controls.Add(lblSignIn);
-            pnlSignIn.Controls.Add(lblRole);
-            pnlSignIn.Controls.Add(cmbRole);
             pnlSignIn.Controls.Add(lblUsername);
             pnlSignIn.Controls.Add(txtUsername);
             pnlSignIn.Controls.Add(lblPassword);
