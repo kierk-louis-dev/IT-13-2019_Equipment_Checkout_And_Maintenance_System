@@ -19,6 +19,7 @@ namespace EquipTrack.Repositories
         public static List<User> Users => data.Users;
         public static List<EquipmentCategory> Categories => data.Categories;
         public static List<Location> Locations => data.Locations;
+        public static List<Department> Departments => data.Departments;
         public static List<Equipment> Equipment => data.Equipment;
         public static List<Borrower> Borrowers => data.Borrowers;
         public static List<Reservation> Reservations => data.Reservations;
@@ -91,7 +92,7 @@ namespace EquipTrack.Repositories
         /// <summary>Removes every record, leaving only a default policy. Call inside RunInTransaction.</summary>
         public static void Clear()
         {
-            data = new StoreSnapshot { Policy = new Policy { PolicyId = 1 } };
+            data = new StoreSnapshot { Policy = new Policy { PolicyId = 1 }, DepartmentsSeeded = true };
         }
 
         private static void Save()
@@ -144,6 +145,21 @@ namespace EquipTrack.Repositories
                     }
                     item.LocationId = location.LocationId;
                 }
+            }
+
+            if (!store.DepartmentsSeeded)
+            {
+                // Standard departments first, then anything a borrower already uses so no record is orphaned.
+                var names = new List<string>(DepartmentManager.DefaultNames);
+                foreach (Borrower borrower in store.Borrowers)
+                {
+                    string used = (borrower.DepartmentOrClass ?? string.Empty).Trim();
+                    if (used.Length > 0 && !names.Contains(used, StringComparer.OrdinalIgnoreCase))
+                        names.Add(used);
+                }
+                foreach (string name in names)
+                    store.Departments.Add(new Department { DepartmentId = store.Departments.Count + 1, Name = name });
+                store.DepartmentsSeeded = true;
             }
 
             if (store.Users.Count == 0)

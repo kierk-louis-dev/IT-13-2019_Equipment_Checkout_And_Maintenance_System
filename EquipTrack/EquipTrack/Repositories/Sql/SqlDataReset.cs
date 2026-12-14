@@ -8,7 +8,7 @@ namespace EquipTrack.Repositories
         {
             "BorrowerStandingEvent", "ReturnItemAssessment", "ReturnRecord", "ConditionReport", "DamageReport", "ReminderRecord",
             "MaintenanceRecord", "MaintenanceRequest", "EquipmentHistory", "CheckoutItem", "Reservation",
-            "Checkout", "Equipment", "EquipmentCategory", "Location", "Borrowers", "Users", "Policy"
+            "Checkout", "Equipment", "EquipmentCategory", "Location", "Department", "Borrowers", "Users", "Policy"
         };
 
         public static void DeleteAll()

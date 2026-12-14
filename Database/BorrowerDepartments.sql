@@ -13,32 +13,9 @@ JOIN (VALUES
 ) m(Code, Legacy, Department)
 ON b.BorrowerCode = m.Code AND b.DepartmentOrClass = m.Legacy;
 
-IF OBJECT_ID(N'dbo.CK_Borrowers_Department', N'C') IS NULL
-    ALTER TABLE dbo.Borrowers WITH NOCHECK ADD CONSTRAINT CK_Borrowers_Department
-    CHECK (DepartmentOrClass IS NOT NULL AND DepartmentOrClass IN (
-        N'Department of Accounting Education (DAE)',
-        N'Department of Arts and Sciences Education (DASE)',
-        N'Department of Business Administration Education (DBAE)',
-        N'Department of Criminal Justice Education (DCJE)',
-        N'Department of Engineering Education (DEE)',
-        N'Department of Hospitality Education (DHE)',
-        N'Department of Teacher Education (DTE)',
-        N'Department of Computing Education (DCE)',
-        N'Graduate School (GS)'
-    ));
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Borrowers WHERE DepartmentOrClass IS NULL OR DepartmentOrClass NOT IN (
-        N'Department of Accounting Education (DAE)',
-        N'Department of Arts and Sciences Education (DASE)',
-        N'Department of Business Administration Education (DBAE)',
-        N'Department of Criminal Justice Education (DCJE)',
-        N'Department of Engineering Education (DEE)',
-        N'Department of Hospitality Education (DHE)',
-        N'Department of Teacher Education (DTE)',
-        N'Department of Computing Education (DCE)',
-        N'Graduate School (GS)'
-))
-    ALTER TABLE dbo.Borrowers WITH CHECK CHECK CONSTRAINT CK_Borrowers_Department;
+-- The fixed department list is retired; departments are managed in the app (Categories > Department / Class).
+IF OBJECT_ID(N'dbo.CK_Borrowers_Department', N'C') IS NOT NULL
+    ALTER TABLE dbo.Borrowers DROP CONSTRAINT CK_Borrowers_Department;
 
 COMMIT;
 GO

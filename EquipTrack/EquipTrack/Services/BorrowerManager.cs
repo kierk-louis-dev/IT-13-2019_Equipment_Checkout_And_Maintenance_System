@@ -9,18 +9,11 @@ namespace EquipTrack.Services
 {
     public sealed class BorrowerManager
     {
-        public static IReadOnlyList<string> Departments { get; } = Array.AsReadOnly(new[]
+        /// <summary>The departments / classes an administrator maintains on the Categories screen.</summary>
+        public static IReadOnlyList<string> Departments
         {
-            "Department of Accounting Education (DAE)",
-            "Department of Arts and Sciences Education (DASE)",
-            "Department of Business Administration Education (DBAE)",
-            "Department of Criminal Justice Education (DCJE)",
-            "Department of Engineering Education (DEE)",
-            "Department of Hospitality Education (DHE)",
-            "Department of Teacher Education (DTE)",
-            "Department of Computing Education (DCE)",
-            "Graduate School (GS)"
-        });
+            get { return new List<string>(new DepartmentManager().GetNames()); }
+        }
 
         public IList<Borrower> GetAll()
         {

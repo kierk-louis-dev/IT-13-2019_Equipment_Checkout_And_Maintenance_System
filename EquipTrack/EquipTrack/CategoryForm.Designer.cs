@@ -24,6 +24,13 @@ namespace EquipTrack
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnNew;
         private System.Windows.Forms.Button btnToggleActive;
+        private System.Windows.Forms.Panel pnlDepartment;
+        private System.Windows.Forms.Label lblDepartment;
+        private System.Windows.Forms.ComboBox cboDepartment;
+        private System.Windows.Forms.Button btnRemoveDepartment;
+        private System.Windows.Forms.Label lblNewDepartment;
+        private System.Windows.Forms.TextBox txtNewDepartment;
+        private System.Windows.Forms.Button btnAddDepartment;
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null)) components.Dispose();
@@ -52,6 +59,13 @@ namespace EquipTrack
             this.btnSave = new System.Windows.Forms.Button();
             this.btnNew = new System.Windows.Forms.Button();
             this.btnToggleActive = new System.Windows.Forms.Button();
+            this.pnlDepartment = new System.Windows.Forms.Panel();
+            this.lblDepartment = new System.Windows.Forms.Label();
+            this.cboDepartment = new System.Windows.Forms.ComboBox();
+            this.btnRemoveDepartment = new System.Windows.Forms.Button();
+            this.lblNewDepartment = new System.Windows.Forms.Label();
+            this.txtNewDepartment = new System.Windows.Forms.TextBox();
+            this.btnAddDepartment = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.grid)).BeginInit();
             this.SuspendLayout();
             // pnlSidebar
@@ -201,7 +215,7 @@ namespace EquipTrack
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Location = new System.Drawing.Point(236, 20);
             this.lblTitle.Size = new System.Drawing.Size(500, 36);
-            this.lblTitle.Text = "Equipment Categories";
+            this.lblTitle.Text = "Categories";
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 18F, System.Drawing.FontStyle.Bold);
             this.Controls.Add(this.lblTitle);
             // grid
@@ -282,6 +296,66 @@ namespace EquipTrack
             this.btnToggleActive.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
             this.btnToggleActive.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.pnlEdit.Controls.Add(this.btnToggleActive);
+            // pnlDepartment
+            this.pnlDepartment.Name = "pnlDepartment";
+            this.pnlDepartment.Location = new System.Drawing.Point(892, 388);
+            this.pnlDepartment.Size = new System.Drawing.Size(362, 236);
+            this.pnlDepartment.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.Controls.Add(this.pnlDepartment);
+            // lblDepartment
+            this.lblDepartment.Name = "lblDepartment";
+            this.lblDepartment.Location = new System.Drawing.Point(18, 16);
+            this.lblDepartment.Size = new System.Drawing.Size(300, 18);
+            this.lblDepartment.Text = "DEPARTMENT / CLASS";
+            this.lblDepartment.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblDepartment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlDepartment.Controls.Add(this.lblDepartment);
+            // cboDepartment
+            this.cboDepartment.Name = "cboDepartment";
+            this.cboDepartment.Location = new System.Drawing.Point(18, 38);
+            this.cboDepartment.Size = new System.Drawing.Size(326, 23);
+            this.cboDepartment.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboDepartment.DropDownWidth = 500;
+            this.cboDepartment.MaxDropDownItems = 9;
+            this.pnlDepartment.Controls.Add(this.cboDepartment);
+            // btnRemoveDepartment
+            this.btnRemoveDepartment.Name = "btnRemoveDepartment";
+            this.btnRemoveDepartment.Location = new System.Drawing.Point(18, 72);
+            this.btnRemoveDepartment.Size = new System.Drawing.Size(326, 34);
+            this.btnRemoveDepartment.Text = "Remove selected";
+            this.btnRemoveDepartment.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRemoveDepartment.UseVisualStyleBackColor = false;
+            this.btnRemoveDepartment.BackColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnRemoveDepartment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnRemoveDepartment.FlatAppearance.BorderColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnRemoveDepartment.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.pnlDepartment.Controls.Add(this.btnRemoveDepartment);
+            // lblNewDepartment
+            this.lblNewDepartment.Name = "lblNewDepartment";
+            this.lblNewDepartment.Location = new System.Drawing.Point(18, 126);
+            this.lblNewDepartment.Size = new System.Drawing.Size(300, 18);
+            this.lblNewDepartment.Text = "NEW DEPARTMENT / CLASS";
+            this.lblNewDepartment.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
+            this.lblNewDepartment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
+            this.pnlDepartment.Controls.Add(this.lblNewDepartment);
+            // txtNewDepartment
+            this.txtNewDepartment.Name = "txtNewDepartment";
+            this.txtNewDepartment.Location = new System.Drawing.Point(18, 148);
+            this.txtNewDepartment.Size = new System.Drawing.Size(326, 23);
+            this.txtNewDepartment.MaxLength = 100;
+            this.pnlDepartment.Controls.Add(this.txtNewDepartment);
+            // btnAddDepartment
+            this.btnAddDepartment.Name = "btnAddDepartment";
+            this.btnAddDepartment.Location = new System.Drawing.Point(18, 184);
+            this.btnAddDepartment.Size = new System.Drawing.Size(326, 34);
+            this.btnAddDepartment.Text = "Add department / class";
+            this.btnAddDepartment.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAddDepartment.UseVisualStyleBackColor = false;
+            this.btnAddDepartment.BackColor = System.Drawing.ColorTranslator.FromHtml("#5B43B5");
+            this.btnAddDepartment.ForeColor = System.Drawing.ColorTranslator.FromHtml("#FFFFFF");
+            this.btnAddDepartment.FlatAppearance.BorderSize = 0;
+            this.btnAddDepartment.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.pnlDepartment.Controls.Add(this.btnAddDepartment);
             // CategoryForm
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.ColorTranslator.FromHtml("#F5F6FA");

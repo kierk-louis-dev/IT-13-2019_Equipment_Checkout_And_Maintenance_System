@@ -146,6 +146,15 @@ internal static class Checks
         Check("T12", !borrowers.Save(b, out error));
         Check("T13", !borrowers.Suspend(bid, "", out error));
         Check("T14", borrowers.Suspend(bid, "audit", out error) && !borrowers.GetById(bid).IsEligible && borrowers.GetById(bid).SuspendedAt.HasValue);
+        var departmentList = new DepartmentManager();
+        string usedDepartment = borrowers.GetById(bid).DepartmentOrClass;
+        Check("Department add", departmentList.Add("  Test   Class 9 ", out error) && departmentList.GetNames().Contains("Test Class 9")
+            && BorrowerManager.Departments.Contains("Test Class 9"));
+        Check("Department duplicate", !departmentList.Add("test class 9", out error) && !departmentList.Add("   ", out error));
+        Check("Department in use is kept", !departmentList.Remove(departmentList.GetAll().Single(x => x.Name == usedDepartment).DepartmentId, out error)
+            && departmentList.GetNames().Contains(usedDepartment));
+        Check("Department remove", departmentList.Remove(departmentList.GetAll().Single(x => x.Name == "Test Class 9").DepartmentId, out error)
+            && !BorrowerManager.Departments.Contains("Test Class 9"));
         var stock = new EquipmentManager();
         var categories = new EquipmentCategoryManager();
         var category = new EquipmentCategory { Name = "Test category" };
