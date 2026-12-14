@@ -120,7 +120,8 @@ namespace EquipTrack
                 return;
             }
 
-            bool eligible = eligibleBorrower = borrowerManager.IsEligibleForCheckout(borrower);
+            bool eligible = borrowerManager.IsEligibleForCheckout(borrower);
+            eligibleBorrower = eligible;
             RenderStock();
             int activeCheckouts = borrowerManager.ActiveCheckoutCount(borrower.BorrowerId);
             int effectiveLimit = borrowerManager.EffectiveBorrowingLimit(borrower);
