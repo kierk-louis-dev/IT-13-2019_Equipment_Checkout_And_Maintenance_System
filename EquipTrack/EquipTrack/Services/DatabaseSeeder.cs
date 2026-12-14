@@ -13,6 +13,11 @@ namespace EquipTrack.Services
                 if (RepositoryFactory.Users.GetAll().Count > 0)
                     return;
 
+                // A clean or cleared database also needs its standard department list.
+                if (RepositoryFactory.Departments.GetAll().Count == 0)
+                    foreach (string name in DepartmentManager.DefaultNames)
+                        RepositoryFactory.Departments.Add(new Department { Name = name });
+
                 AddUser(new Admin(), "admin", "Administrator, System", "admin123");
                 AddUser(new Staff(), "staff", "Staff, Equipment", "staff123");
             });

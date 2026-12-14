@@ -10,6 +10,7 @@ namespace EquipTrack
     public partial class CategoryForm : Form
     {
         private readonly EquipmentCategoryManager manager = new EquipmentCategoryManager();
+        private readonly DepartmentManager departments = new DepartmentManager();
         private EquipmentCategory selected;
 
         public CategoryForm()
@@ -30,9 +31,65 @@ namespace EquipTrack
             btnSave.Click += SaveEntry;
             btnNew.Click += (sender, e) => Edit(null);
             btnToggleActive.Click += ToggleActive;
+            btnAddDepartment.Click += AddDepartment;
+            btnRemoveDepartment.Click += RemoveDepartment;
+            txtNewDepartment.KeyDown += (sender, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    AddDepartment(sender, e);
+                }
+            };
+            LoadDepartments();
             LoadEntries();
             Edit(null);
             FormNavigation.Wire(this);
+        }
+
+        private void LoadDepartments()
+        {
+            cboDepartment.BeginUpdate();
+            cboDepartment.Items.Clear();
+            foreach (Department item in departments.GetAll())
+                cboDepartment.Items.Add(item);
+            cboDepartment.DisplayMember = nameof(Department.Name);
+            cboDepartment.EndUpdate();
+            cboDepartment.SelectedIndex = -1;
+            btnRemoveDepartment.Enabled = cboDepartment.Items.Count > 0;
+        }
+
+        private void AddDepartment(object sender, EventArgs e)
+        {
+            string error;
+            if (!departments.Add(txtNewDepartment.Text, out error))
+            {
+                MessageBox.Show(error, "Department not added", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            txtNewDepartment.Clear();
+            LoadDepartments();
+        }
+
+        private void RemoveDepartment(object sender, EventArgs e)
+        {
+            var item = cboDepartment.SelectedItem as Department;
+            if (item == null)
+            {
+                MessageBox.Show("Select a department or class to remove.", "Nothing selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (MessageBox.Show("Remove \"" + item.Name + "\" from the department / class list?", "Remove department",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            string error;
+            if (!departments.Remove(item.DepartmentId, out error))
+            {
+                MessageBox.Show(error, "Department not removed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            LoadDepartments();
         }
 
         private void LoadEntries()

@@ -13,6 +13,10 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\WorkflowUpgrade.sql
 
 Run `Database\Backup-Local.ps1` from PowerShell to make a copy-only database backup with checksums and verify it using RESTORE VERIFYONLY. The file stays in %LOCALAPPDATA%\EquipTrack\Backups. Keep these files private. They include personal records and credential hashes. Copy photo files separately because the database stores paths. For a clean submission use the seed script EquipTrack_Backup.sql.
 
+## Departments / classes
+
+Departments are now stored in a `Department` table and managed in the app under **Categories → Department / Class**. For an existing installation, close EquipTrack and run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\Departments.sql`. It creates the table, removes the old fixed-list constraint on `Borrowers.DepartmentOrClass`, and seeds the standard departments plus any department a borrower already uses. Both full setup scripts include it, so they are also safe to re-run.
+
 ## Updating return receipts
 
 Close EquipTrack before upgrading an existing database. Run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\ReturnReceipts.sql` from the project root or open that file in SQL Server Management Studio. Both full setup scripts already include the update.

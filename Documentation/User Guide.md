@@ -17,6 +17,7 @@ Administrators also have:
 - **Write off**: remove units. Writing off all of them retires the item.
 - **Retire item**: keeps the record but takes it out of use.
 - **Categories** / **Locations**: add, rename, deactivate or reactivate.
+- **Categories → Department / Class**: add a new department or class, or pick one in the list and choose **Remove selected**. The list feeds the Department / class dropdown on the Borrowers screen. A department that a borrower still belongs to cannot be removed.
 
 Checked-out items cannot be transferred, written off or retired.
 

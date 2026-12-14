@@ -9,6 +9,9 @@ namespace EquipTrack.Repositories
         public List<User> Users { get; set; } = new List<User>();
         public List<EquipmentCategory> Categories { get; set; } = new List<EquipmentCategory>();
         public List<Location> Locations { get; set; } = new List<Location>();
+        public List<Department> Departments { get; set; } = new List<Department>();
+        /// <summary>False in files saved before departments existed; the default list is added once.</summary>
+        public bool DepartmentsSeeded { get; set; }
         public List<Equipment> Equipment { get; set; } = new List<Equipment>();
         public List<Borrower> Borrowers { get; set; } = new List<Borrower>();
         public List<Reservation> Reservations { get; set; } = new List<Reservation>();
