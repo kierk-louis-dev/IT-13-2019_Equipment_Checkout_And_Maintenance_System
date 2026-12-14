@@ -25,7 +25,7 @@ namespace EquipTrack.Models
 
         public bool CanBorrow(int activeCheckoutCount)
         {
-            return IsActive && IsEligible && activeCheckoutCount < BorrowingLimit;
+            return IsActive && IsEligible && (BorrowingLimit == 0 || activeCheckoutCount < BorrowingLimit);
         }
     }
 }
