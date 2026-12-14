@@ -225,6 +225,11 @@ namespace EquipTrack
             var matches = options.Where(option =>
                 option.ToString().IndexOf(input.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
 
+            // Close the list while it still has items. Closing an emptied, open list
+            // throws ArgumentOutOfRangeException.
+            if (matches.Length == 0)
+                combo.DroppedDown = false;
+
             combo.BeginUpdate();
             try
             {
@@ -235,7 +240,8 @@ namespace EquipTrack
             {
                 combo.EndUpdate();
             }
-            combo.DroppedDown = matches.Length > 0;
+            if (matches.Length > 0)
+                combo.DroppedDown = true;
             combo.Text = input;
             combo.Select(caret, 0);
             return matches.Length;
