@@ -267,6 +267,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Policy)
     INSERT INTO dbo.Policy (DefaultBorrowingLimit, DefaultLoanDays, PenaltyPerDay, GraceDays)
     VALUES (3, 7, 10.00, 0);
 
+DECLARE @NewCatalog BIT = CASE WHEN EXISTS (SELECT 1 FROM dbo.Equipment) OR EXISTS (SELECT 1 FROM dbo.Borrowers) THEN 0 ELSE 1 END;
 IF NOT EXISTS (SELECT 1 FROM dbo.EquipmentCategory)
     INSERT INTO dbo.EquipmentCategory (Name, Description) VALUES
     (N'Camera', N'Still and video cameras'),
@@ -302,6 +303,62 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Borrowers)
     (N'BRW-1001', N'Jamie Rivera',  N'Department of Computing Education (DCE)',         N'0917-555-0101', 3, 1, NULL, NULL),
     (N'BRW-1002', N'Morgan Santos', N'Department of Arts and Sciences Education (DASE)', N'0917-555-0102', 2, 1, NULL, NULL),
     (N'BRW-1003', N'Lee Garcia',    N'Department of Computing Education (DCE)',         N'0917-555-0103', 2, 0, N'Unresolved damage report', SYSDATETIME());
+
+IF @NewCatalog = 1
+BEGIN
+-- Additional sample equipment and borrowers
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+INSERT INTO dbo.EquipmentCategory (Name, Description)
+SELECT s.Name, s.Description FROM (VALUES
+    (N'Tablet', N'Touchscreen devices'),
+    (N'Lighting', N'Studio lighting'),
+    (N'Tripod', N'Camera supports'),
+    (N'Networking', N'Network lab equipment'),
+    (N'Display', N'External screens'),
+    (N'Accessories', N'Cables and adapters')
+) s(Name, Description)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.EquipmentCategory WHERE Name = s.Name);
+
+UPDATE dbo.Equipment SET Quantity = 6
+WHERE AssetTag = N'MIC-021' AND Name = N'Wireless Microphone' AND Quantity = 1 AND Status = N'Available';
+
+INSERT INTO dbo.Equipment (AssetTag, Name, CategoryId, LocationId, Brand, Model, Cost, Condition, Status, Quantity)
+SELECT s.Tag, s.Name, c.EquipmentCategoryId, l.LocationId, s.Brand, s.Model, 0, N'Good', N'Available', s.Units
+FROM (VALUES
+    (N'CAM-002', N'Sony Mirrorless Camera', N'Camera', N'Media Room', N'Sony', N'a6400', 4),
+    (N'LAP-015', N'Lenovo ThinkPad', N'Laptop', N'IT Room', N'Lenovo', N'E14', 10),
+    (N'LAP-016', N'HP ProBook', N'Laptop', N'IT Room', N'HP', N'450', 8),
+    (N'PRO-009', N'BenQ Projector', N'Projector', N'AV Cabinet', N'BenQ', N'MW560', 4),
+    (N'AUD-001', N'Portable Speaker', N'Audio', N'Media Room', N'JBL', N'Charge 5', 5),
+    (N'AUD-002', N'Handheld Recorder', N'Audio', N'Media Room', N'Zoom', N'H1n', 4),
+    (N'TAB-001', N'Samsung Galaxy Tab', N'Tablet', N'IT Room', N'Samsung', N'A9', 12),
+    (N'LGT-001', N'LED Video Light', N'Lighting', N'Media Room', N'Godox', N'SL60W', 6),
+    (N'TRI-001', N'Camera Tripod', N'Tripod', N'Media Room', N'Manfrotto', N'Compact', 8),
+    (N'NET-001', N'Gigabit Switch', N'Networking', N'IT Room', N'TP-Link', N'TL-SG108', 5),
+    (N'DSP-001', N'Dell 24-inch Monitor', N'Display', N'IT Room', N'Dell', N'P2422H', 6),
+    (N'ACC-001', N'USB-C HDMI Adapter', N'Accessories', N'AV Cabinet', N'Anker', N'310', 15)
+) s(Tag, Name, Category, Room, Brand, Model, Units)
+JOIN dbo.EquipmentCategory c ON c.Name = s.Category
+JOIN dbo.Location l ON l.Name = s.Room
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Equipment WHERE AssetTag = s.Tag);
+
+INSERT INTO dbo.Borrowers (BorrowerCode, FullName, DepartmentOrClass, BorrowingLimit)
+SELECT s.Code, s.FullName, s.Department, 3 FROM (VALUES
+    (N'BRW-1005', N'Reyes, Mika', N'Department of Computing Education (DCE)'),
+    (N'BRW-1006', N'Lim, Paolo', N'Department of Engineering Education (DEE)'),
+    (N'BRW-1007', N'Flores, Nina', N'Department of Teacher Education (DTE)'),
+    (N'BRW-1008', N'Cruz, Carlo', N'Department of Accounting Education (DAE)'),
+    (N'BRW-1009', N'Mendoza, Lara', N'Department of Arts and Sciences Education (DASE)'),
+    (N'BRW-1010', N'Bautista, Noel', N'Department of Hospitality Education (DHE)'),
+    (N'BRW-1011', N'Ramos, Ella', N'Department of Business Administration Education (DBAE)'),
+    (N'BRW-1012', N'Vega, Luis', N'Graduate School (GS)'),
+    (N'BRW-1013', N'Soriano, Rina', N'Department of Criminal Justice Education (DCJE)'),
+    (N'BRW-1014', N'Castillo, Adrian', N'Department of Computing Education (DCE)')
+) s(Code, FullName, Department)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Borrowers WHERE BorrowerCode = s.Code);
+COMMIT;
+END;
 GO
 
 USE EquipTrack;
@@ -319,33 +376,48 @@ JOIN (VALUES
 ) m(Code, Legacy, Department)
 ON b.BorrowerCode = m.Code AND b.DepartmentOrClass = m.Legacy;
 
-IF OBJECT_ID(N'dbo.CK_Borrowers_Department', N'C') IS NULL
-    ALTER TABLE dbo.Borrowers WITH NOCHECK ADD CONSTRAINT CK_Borrowers_Department
-    CHECK (DepartmentOrClass IS NOT NULL AND DepartmentOrClass IN (
-        N'Department of Accounting Education (DAE)',
-        N'Department of Arts and Sciences Education (DASE)',
-        N'Department of Business Administration Education (DBAE)',
-        N'Department of Criminal Justice Education (DCJE)',
-        N'Department of Engineering Education (DEE)',
-        N'Department of Hospitality Education (DHE)',
-        N'Department of Teacher Education (DTE)',
-        N'Department of Computing Education (DCE)',
-        N'Graduate School (GS)'
-    ));
+IF OBJECT_ID(N'dbo.CK_Borrowers_Department', N'C') IS NOT NULL
+    ALTER TABLE dbo.Borrowers DROP CONSTRAINT CK_Borrowers_Department;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Borrowers WHERE DepartmentOrClass IS NULL OR DepartmentOrClass NOT IN (
-        N'Department of Accounting Education (DAE)',
-        N'Department of Arts and Sciences Education (DASE)',
-        N'Department of Business Administration Education (DBAE)',
-        N'Department of Criminal Justice Education (DCJE)',
-        N'Department of Engineering Education (DEE)',
-        N'Department of Hospitality Education (DHE)',
-        N'Department of Teacher Education (DTE)',
-        N'Department of Computing Education (DCE)',
-        N'Graduate School (GS)'
-))
-    ALTER TABLE dbo.Borrowers WITH CHECK CHECK CONSTRAINT CK_Borrowers_Department;
+COMMIT;
+GO
 
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+-- Departments / classes are managed in the app (Categories > Department / Class), so the fixed list is retired.
+IF OBJECT_ID(N'dbo.CK_Borrowers_Department', N'C') IS NOT NULL
+    ALTER TABLE dbo.Borrowers DROP CONSTRAINT CK_Borrowers_Department;
+
+IF OBJECT_ID(N'dbo.Department', N'U') IS NULL
+    CREATE TABLE dbo.Department (
+        DepartmentId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Department PRIMARY KEY,
+        Name         NVARCHAR(100) NOT NULL CONSTRAINT UQ_Department_Name UNIQUE
+    );
+COMMIT;
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+-- Seed once: the standard departments, plus any value already used by a borrower so nobody is orphaned.
+IF NOT EXISTS (SELECT 1 FROM dbo.Department)
+    INSERT INTO dbo.Department (Name)
+    SELECT Name FROM (VALUES
+        (N'Department of Accounting Education (DAE)'),
+        (N'Department of Arts and Sciences Education (DASE)'),
+        (N'Department of Business Administration Education (DBAE)'),
+        (N'Department of Criminal Justice Education (DCJE)'),
+        (N'Department of Engineering Education (DEE)'),
+        (N'Department of Hospitality Education (DHE)'),
+        (N'Department of Teacher Education (DTE)'),
+        (N'Department of Computing Education (DCE)'),
+        (N'Graduate School (GS)')
+    ) d(Name)
+    UNION
+    SELECT DISTINCT LTRIM(RTRIM(DepartmentOrClass)) FROM dbo.Borrowers
+    WHERE DepartmentOrClass IS NOT NULL AND LTRIM(RTRIM(DepartmentOrClass)) <> N'';
 COMMIT;
 GO
 
@@ -413,5 +485,203 @@ BEGIN
     ALTER TABLE dbo.ReturnRecord DROP CONSTRAINT UQ_ReturnRecord_Checkout;
     CREATE INDEX IX_ReturnRecord_Checkout ON dbo.ReturnRecord(CheckoutId);
 END;
+COMMIT;
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID(N'dbo.EquipmentAcquisition', N'U') IS NULL
+CREATE TABLE dbo.EquipmentAcquisition (
+    AcquisitionId INT IDENTITY PRIMARY KEY,
+    EquipmentId INT NOT NULL REFERENCES dbo.Equipment(EquipmentId),
+    Quantity INT NOT NULL CHECK (Quantity > 0),
+    PurchaseDate DATE NULL,
+    WarrantyExpiry DATE NULL,
+    UnitCost DECIMAL(18,2) NULL CHECK (UnitCost >= 0),
+    Supplier NVARCHAR(150) NULL,
+    Receipt NVARCHAR(100) NULL,
+    ReceivedAt NVARCHAR(100) NOT NULL,
+    OpeningBalance BIT NOT NULL DEFAULT 0,
+    UNIQUE (EquipmentId, AcquisitionId)
+);
+
+IF OBJECT_ID(N'dbo.EquipmentUnit', N'U') IS NULL
+CREATE TABLE dbo.EquipmentUnit (
+    EquipmentId INT NOT NULL,
+    AcquisitionId INT NOT NULL,
+    UnitNumber INT NOT NULL CHECK (UnitNumber > 0),
+    SerialNumber NVARCHAR(100) NULL,
+    PRIMARY KEY (EquipmentId, UnitNumber),
+    FOREIGN KEY (EquipmentId, AcquisitionId)
+        REFERENCES dbo.EquipmentAcquisition(EquipmentId, AcquisitionId)
+);
+
+-- Opening balances describe current stock. Never infer a supplier or purchase price.
+INSERT dbo.EquipmentAcquisition (EquipmentId, Quantity, PurchaseDate, WarrantyExpiry, UnitCost, ReceivedAt, OpeningBalance)
+SELECT e.EquipmentId, e.Quantity, e.PurchaseDate, e.WarrantyExpiry, NULLIF(e.Cost,0), l.Name, 1
+FROM dbo.Equipment e JOIN dbo.Location l ON e.LocationId = l.LocationId
+WHERE NOT EXISTS (SELECT 1 FROM dbo.EquipmentAcquisition a WHERE a.EquipmentId=e.EquipmentId);
+
+;WITH units AS (
+    SELECT a.EquipmentId, a.AcquisitionId, a.Quantity, 1 AS n
+    FROM dbo.EquipmentAcquisition a
+    WHERE a.OpeningBalance=1 AND NOT EXISTS (SELECT 1 FROM dbo.EquipmentUnit u WHERE u.AcquisitionId=a.AcquisitionId)
+    UNION ALL
+    SELECT EquipmentId, AcquisitionId, Quantity, n+1 FROM units WHERE n < Quantity
+)
+INSERT dbo.EquipmentUnit (EquipmentId, AcquisitionId, UnitNumber, SerialNumber)
+SELECT u.EquipmentId, u.AcquisitionId, u.n, CASE WHEN u.Quantity=1 THEN e.SerialNumber END
+FROM units u JOIN dbo.Equipment e ON e.EquipmentId=u.EquipmentId
+OPTION (MAXRECURSION 0);
+COMMIT;
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+-- This is the inventory observed at migration time, not an inferred purchase.
+INSERT dbo.EquipmentHistory (EquipmentId, ChangeType, NewValue, Reason, ChangedAt)
+SELECT e.EquipmentId, N'Inventory snapshot',
+    CONCAT(e.Quantity, N' unit(s) at ', l.Name, N' / ', e.Condition, N' / ', e.Status),
+    N'Existing stock recorded during inventory setup.', SYSDATETIME()
+FROM dbo.Equipment e JOIN dbo.Location l ON l.LocationId=e.LocationId
+WHERE NOT EXISTS (SELECT 1 FROM dbo.EquipmentHistory h WITH (UPDLOCK,HOLDLOCK)
+    WHERE h.EquipmentId=e.EquipmentId AND h.ChangeType IN (N'Inventory snapshot',N'Acquisition'));
+
+-- Older checkouts may have a status entry without the corresponding custody record.
+INSERT dbo.EquipmentHistory (EquipmentId, ChangeType, OldValue, NewValue, Reason, UserId, ChangedAt)
+SELECT i.EquipmentId, N'Custody issued', N'Stock', CONCAT(b.BorrowerCode,N' - ',b.FullName),
+    CONCAT(N'Checkout #',c.CheckoutId,N', ',i.Quantity,N' unit(s)'), c.IssuedByUserId, c.CheckoutDate
+FROM dbo.CheckoutItem i JOIN dbo.Checkout c ON c.CheckoutId=i.CheckoutId
+JOIN dbo.Borrowers b ON b.BorrowerId=c.BorrowerId
+WHERE NOT EXISTS (SELECT 1 FROM dbo.EquipmentHistory h WITH (UPDLOCK,HOLDLOCK)
+    WHERE h.EquipmentId=i.EquipmentId AND h.ChangeType=N'Custody issued'
+    AND (h.Reason=CONCAT(N'Checkout #',c.CheckoutId) OR h.Reason LIKE CONCAT(N'Checkout #',c.CheckoutId,N',%')));
+
+INSERT dbo.EquipmentHistory (EquipmentId, ChangeType, NewValue, Reason, ChangedAt)
+SELECT m.EquipmentId, N'Work order', N'Reported',
+    LEFT(CONCAT(N'Work order #',m.MaintenanceRequestId,N': ',m.IssueDescription),1000), m.ReportedAt
+FROM dbo.MaintenanceRequest m
+WHERE m.Status=N'Reported' AND NOT EXISTS (
+    SELECT 1 FROM dbo.EquipmentHistory h WITH (UPDLOCK,HOLDLOCK)
+    WHERE h.EquipmentId=m.EquipmentId AND h.ChangeType=N'Work order'
+    AND (h.Reason LIKE CONCAT(N'Work order #',m.MaintenanceRequestId,N':%')
+        OR h.Reason LIKE CONCAT(N'%, order #',m.MaintenanceRequestId)
+        OR h.ChangedAt=m.ReportedAt AND h.NewValue=N'Reported' AND h.Reason=m.IssueDescription));
+COMMIT;
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF COL_LENGTH('dbo.EquipmentUnit','StockState') IS NULL
+BEGIN
+    IF EXISTS (SELECT 1 FROM dbo.Equipment e WHERE e.Quantity <>
+        (SELECT COUNT(*) FROM dbo.EquipmentUnit u WHERE u.EquipmentId=e.EquipmentId))
+        THROW 50001, 'Review mismatched equipment and unit counts before migrating.', 1;
+    ALTER TABLE dbo.EquipmentUnit ADD StockState NVARCHAR(20) NOT NULL DEFAULT N'Active'
+        CHECK (StockState IN (N'Active',N'Lost',N'Retired',N'Written off',N'Count correction'));
+    ALTER TABLE dbo.EquipmentAcquisition ADD IsCorrection BIT NOT NULL DEFAULT 0;
+    ALTER TABLE dbo.Equipment DROP CONSTRAINT CK_Equipment_Quantity;
+    ALTER TABLE dbo.Equipment ADD CONSTRAINT CK_Equipment_Quantity CHECK (Quantity >= 0);
+    EXEC(N'UPDATE u SET StockState=e.Status FROM dbo.EquipmentUnit u JOIN dbo.Equipment e
+        ON u.EquipmentId=e.EquipmentId WHERE e.Status IN (N''Retired'',N''Lost'')');
+END;
+GO
+CREATE OR ALTER TRIGGER dbo.SyncUnitStock ON dbo.EquipmentUnit
+AFTER INSERT, UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    ;WITH affected AS (SELECT EquipmentId FROM inserted UNION SELECT EquipmentId FROM deleted)
+    UPDATE e SET Quantity=(SELECT COUNT(*) FROM dbo.EquipmentUnit u
+        WHERE u.EquipmentId=e.EquipmentId AND u.StockState=N'Active')
+    FROM dbo.Equipment e JOIN affected a ON a.EquipmentId=e.EquipmentId;
+END;
+GO
+UPDATE e SET Quantity=(SELECT COUNT(*) FROM dbo.EquipmentUnit u
+    WHERE u.EquipmentId=e.EquipmentId AND u.StockState=N'Active') FROM dbo.Equipment e;
+GO
+CREATE OR ALTER TRIGGER dbo.ProtectUnitStock ON dbo.Equipment
+AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(Quantity) AND EXISTS (SELECT 1 FROM inserted i WHERE
+        EXISTS (SELECT 1 FROM dbo.EquipmentAcquisition a WHERE a.EquipmentId=i.EquipmentId)
+        AND i.Quantity <> (SELECT COUNT(*) FROM dbo.EquipmentUnit u
+            WHERE u.EquipmentId=i.EquipmentId AND u.StockState=N'Active'))
+        THROW 50002, 'Stock is calculated from active equipment units.', 1;
+END;
+GO
+COMMIT;
+GO
+
+USE EquipTrack;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF OBJECT_ID('dbo.CheckoutUnit','U') IS NULL
+CREATE TABLE dbo.CheckoutUnit (
+    CheckoutId INT NOT NULL,
+    EquipmentId INT NOT NULL,
+    LoanPosition INT NOT NULL CHECK (LoanPosition > 0),
+    UnitNumber INT NOT NULL,
+    PRIMARY KEY (CheckoutId, EquipmentId, LoanPosition),
+    UNIQUE (CheckoutId, EquipmentId, UnitNumber),
+    FOREIGN KEY (CheckoutId, EquipmentId) REFERENCES dbo.CheckoutItem(CheckoutId, EquipmentId),
+    FOREIGN KEY (EquipmentId, UnitNumber) REFERENCES dbo.EquipmentUnit(EquipmentId, UnitNumber),
+    INDEX IX_CheckoutUnit_Stock (EquipmentId, UnitNumber)
+);
+IF COL_LENGTH('dbo.MaintenanceRequest','BlocksFromSchedule') IS NULL
+    ALTER TABLE dbo.MaintenanceRequest ADD BlocksFromSchedule BIT NOT NULL DEFAULT 0;
+IF OBJECT_ID('dbo.MaintenanceUnit','U') IS NULL
+BEGIN
+    ALTER TABLE dbo.MaintenanceRequest ADD CONSTRAINT UQ_RequestAsset UNIQUE(MaintenanceRequestId,EquipmentId);
+    CREATE TABLE dbo.MaintenanceUnit (
+        MaintenanceRequestId INT NOT NULL,
+        EquipmentId INT NOT NULL,
+        UnitNumber INT NOT NULL,
+        PRIMARY KEY (MaintenanceRequestId, EquipmentId, UnitNumber),
+        FOREIGN KEY (MaintenanceRequestId, EquipmentId) REFERENCES dbo.MaintenanceRequest(MaintenanceRequestId,EquipmentId),
+        FOREIGN KEY (EquipmentId, UnitNumber) REFERENCES dbo.EquipmentUnit(EquipmentId,UnitNumber),
+        INDEX IX_MaintenanceUnit_Stock (EquipmentId, UnitNumber)
+    );
+END;
+GO
+-- Only an asset with one recorded unit and one outstanding loan is unambiguous.
+INSERT dbo.CheckoutUnit (CheckoutId,EquipmentId,LoanPosition,UnitNumber)
+SELECT i.CheckoutId,i.EquipmentId,1,u.UnitNumber
+FROM dbo.CheckoutItem i JOIN dbo.Checkout c ON c.CheckoutId=i.CheckoutId
+JOIN dbo.EquipmentUnit u ON u.EquipmentId=i.EquipmentId
+WHERE c.ActualReturnDate IS NULL AND i.Quantity=1 AND u.StockState=N'Active'
+AND (SELECT COUNT(*) FROM dbo.EquipmentUnit WHERE EquipmentId=i.EquipmentId)=1
+AND (SELECT COUNT(*) FROM dbo.CheckoutItem j JOIN dbo.Checkout k ON k.CheckoutId=j.CheckoutId
+     WHERE j.EquipmentId=i.EquipmentId AND k.ActualReturnDate IS NULL)=1
+AND NOT EXISTS (SELECT 1 FROM dbo.ReturnRecord r JOIN dbo.ReturnItemAssessment a ON a.ReturnRecordId=r.ReturnRecordId
+    WHERE r.CheckoutId=i.CheckoutId AND a.EquipmentId=i.EquipmentId)
+AND NOT EXISTS (SELECT 1 FROM dbo.CheckoutUnit WHERE CheckoutId=i.CheckoutId AND EquipmentId=i.EquipmentId);
+
+INSERT dbo.MaintenanceUnit (MaintenanceRequestId,EquipmentId,UnitNumber)
+SELECT m.MaintenanceRequestId,m.EquipmentId,u.UnitNumber
+FROM dbo.MaintenanceRequest m JOIN dbo.EquipmentUnit u ON u.EquipmentId=m.EquipmentId
+WHERE m.Status NOT IN ('Completed','Cancelled') AND u.StockState='Active'
+AND (m.AffectedUnits IS NULL OR (SELECT COUNT(*) FROM dbo.EquipmentUnit WHERE EquipmentId=m.EquipmentId)=1)
+AND NOT EXISTS (SELECT 1 FROM dbo.MaintenanceUnit WHERE MaintenanceRequestId=m.MaintenanceRequestId);
+UPDATE m SET AffectedUnits=(SELECT COUNT(*) FROM dbo.MaintenanceUnit u WHERE u.MaintenanceRequestId=m.MaintenanceRequestId),
+    BlocksFromSchedule=CASE WHEN m.Status='Scheduled' THEN 1 ELSE 0 END
+FROM dbo.MaintenanceRequest m WHERE m.AffectedUnits IS NULL
+AND EXISTS (SELECT 1 FROM dbo.MaintenanceUnit u WHERE u.MaintenanceRequestId=m.MaintenanceRequestId);
+GO
+CREATE OR ALTER VIEW dbo.ReturnedUnit AS
+SELECT r.ReturnRecordId,r.CheckoutId,r.ReturnedAt,a.EquipmentId,cu.UnitNumber,a.ConditionAtReturn,a.Missing
+FROM dbo.ReturnRecord r JOIN dbo.ReturnItemAssessment a ON a.ReturnRecordId=r.ReturnRecordId
+JOIN dbo.CheckoutUnit cu ON cu.CheckoutId=r.CheckoutId AND cu.EquipmentId=a.EquipmentId
+AND (a.UnitNumber=0 OR a.UnitNumber=cu.LoanPosition);
+GO
 COMMIT;
 GO

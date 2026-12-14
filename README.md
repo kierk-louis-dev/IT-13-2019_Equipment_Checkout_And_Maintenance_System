@@ -82,9 +82,7 @@ XML data is not migrated into SQL Server.
 
 ## Current limitations
 
-- XML storage is for one computer and one user at a time.
-- Partial returns are not supported: a return closes the whole checkout.
-- SQL Server transactions use the default isolation level, so two computers checking availability at the same moment could both succeed.
+- XML storage is for one computer and one user at a time. Use SQL Server (Serializable transactions) for shared use.
 - The Users screen manages staff accounts only; there is no screen to change the admin password.
 - Status applies to a whole equipment record, not to individual units of its quantity.
 - Return photos are stored as file paths, so the file must stay where it is.

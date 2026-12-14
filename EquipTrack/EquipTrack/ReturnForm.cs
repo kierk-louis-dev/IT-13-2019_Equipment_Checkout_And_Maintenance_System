@@ -70,6 +70,7 @@ namespace EquipTrack
 
         private void ClearAssessment()
         {
+            ShowPicker(true);
             selectedCheckout = null;
             photoPath = null;
             btnMarkAll.Enabled = false;
@@ -104,6 +105,7 @@ namespace EquipTrack
         private void ShowCheckout(Checkout checkout)
         {
             if (selectedCheckout?.CheckoutId == checkout.CheckoutId) return;
+            ShowPicker(false);
             selectedCheckout = checkout;
             txtAccessory.Clear();
             photoPath = null;
@@ -119,12 +121,14 @@ namespace EquipTrack
                 Equipment equipment = WorkflowData.Equipment.GetById(item.EquipmentId);
                 string name = equipment == null ? "Equipment #" + item.EquipmentId : equipment.AssetTag + " - " + equipment.Name;
                 choices.Add(new ItemChoice(item.EquipmentId, name));
+                var labels = equipment == null ? new Dictionary<int, string>() : UnitTracking.UnitLabels(equipment);
 
                 EquipmentCondition start = item.ConditionAtCheckout == EquipmentCondition.Missing
                     ? EquipmentCondition.Good : item.ConditionAtCheckout;
                 foreach (int number in item.OutstandingNumbers ?? Enumerable.Range(1, item.Quantity).ToArray())
                 {
-                    string label = item.Quantity == 1 && item.OutstandingNumbers == null ? name : "Unit " + number + " | " + name;
+                    int physical = item.StockNumbers(number).FirstOrDefault();
+                    string label = (labels.TryGetValue(physical, out var identifier) ? identifier : "Unit ID not recorded") + " | " + name;
                     int index = dgvChecklist.Rows.Add(label, 1, item.ConditionAtCheckout, start, false,
                         start == EquipmentCondition.Damaged ? "Under Maintenance" : "Available", false);
                     dgvChecklist.Rows[index].Tag = item;
@@ -197,6 +201,7 @@ namespace EquipTrack
                     NewStatus = status == "Lost" ? EquipmentStatus.Lost :
                         status == "Under Maintenance" ? EquipmentStatus.UnderMaintenance : EquipmentStatus.Available
                 };
+                if (line.Missing && item.UnitNumbers.Length >= line.UnitNumber) line.LostStockNumber = item.UnitNumbers[line.UnitNumber - 1];
                 if (!line.StillOut && !line.Missing && assigned.Add(item.EquipmentId))
                 foreach (DataGridViewRow accessory in dgvAccessories.Rows)
                 {
@@ -304,6 +309,8 @@ namespace EquipTrack
 
         private sealed class CheckoutOption
         {
+            public string Person { get; set; }
+            public string Assets { get; set; }
             public Checkout Checkout { get; }
             public string Text { get; }
 

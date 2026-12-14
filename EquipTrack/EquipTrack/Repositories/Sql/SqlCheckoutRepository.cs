@@ -55,6 +55,13 @@ namespace EquipTrack.Repositories
                     SqlDb.P("@CheckoutId", checkouts[0].CheckoutId))
                 : SqlDb.Query(select + " ORDER BY CheckoutItemId", MapItem);
 
+            var assigned = SqlDb.Query("SELECT CheckoutId,EquipmentId,UnitNumber FROM dbo.CheckoutUnit " +
+                (checkouts.Count == 1 ? "WHERE CheckoutId=@id " : "") + "ORDER BY LoanPosition",
+                r => new { Loan = r.Int("CheckoutId"), Asset = r.Int("EquipmentId"), Number = r.Int("UnitNumber") },
+                SqlDb.P("@id", checkouts[0].CheckoutId)).ToLookup(x => (x.Loan, x.Asset), x => x.Number);
+            foreach (var line in items)
+                line.UnitNumbers = assigned[(line.CheckoutId, line.EquipmentId)].ToArray();
+
             ILookup<int, CheckoutItem> byCheckout = items.ToLookup(item => item.CheckoutId);
             foreach (Checkout checkout in checkouts)
                 checkout.Items.AddRange(byCheckout[checkout.CheckoutId]);
@@ -82,6 +89,12 @@ namespace EquipTrack.Repositories
                     "@CheckoutDate, @DueDate, @ActualReturnDate, @IssuedBy, @Condition, @ReservationId, @Penalty)",
                     Parameters(item));
                 SaveItems(item);
+                foreach (var line in item.Items)
+                    if (line.UnitNumbers.Length > 0)
+                        SqlDb.Execute(@"INSERT dbo.CheckoutUnit (CheckoutId,EquipmentId,LoanPosition,UnitNumber)
+                            SELECT @id,@asset,CONVERT(int,[key])+1,CONVERT(int,[value]) FROM OPENJSON(@units)",
+                            SqlDb.P("@id",item.CheckoutId), SqlDb.P("@asset",line.EquipmentId),
+                            SqlDb.P("@units", System.Text.Json.JsonSerializer.Serialize(line.UnitNumbers)));
             });
         }
 

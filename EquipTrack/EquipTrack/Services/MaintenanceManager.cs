@@ -48,7 +48,7 @@ namespace EquipTrack.Services
         internal static bool Blocks(MaintenanceRequest order, DateTime through)
         {
             // A damaged unit stays out of circulation even if its repair appointment is later.
-            return IsOpen(order.Status) && (order.AffectedUnits.HasValue ||
+            return IsOpen(order.Status) && ((order.AffectedUnits.HasValue && !order.BlocksFromSchedule) ||
                 order.Status != MaintenanceStatus.Scheduled || !order.ScheduledDate.HasValue ||
                 order.ScheduledDate.Value.Date <= through.Date);
         }
@@ -65,7 +65,44 @@ namespace EquipTrack.Services
                 item.Status == EquipmentStatus.Reserved || item.Status == EquipmentStatus.UnderMaintenance).ToList();
         }
 
+        internal bool ReportDamage(int equipmentId, int[] units, string details, out string error)
+        {
+            if (!Session.IsSignedIn || units == null || units.Length == 0 || string.IsNullOrWhiteSpace(details))
+            {
+                error = "Sign in, select the damaged units and describe the issue.";
+                return false;
+            }
+            var request = new MaintenanceRequest { EquipmentId = equipmentId, UnitNumbers = units,
+                IssueDescription = details.Trim() };
+            string failure = null;
+            if (!ServiceGuard.Save(() =>
+            {
+                if (!CreateLocked(request, out failure)) return;
+                var item = WorkflowData.Equipment.GetById(equipmentId);
+                foreach (int number in units)
+                {
+                    string label = $"{item.AssetTag}-{number:D3}";
+                    var report = new DamageReport { EquipmentId = equipmentId, ReportedAt = request.ReportedAt,
+                        Description = $"{label} • Work order #{request.MaintenanceRequestId} • {request.IssueDescription}" };
+                    WorkflowData.DamageReports.Add(report);
+                    EquipmentHistoryManager.Log(equipmentId, "Damage reported", label + " in stock",
+                        $"{label} • Damage #{report.DamageReportId} • Work order #{request.MaintenanceRequestId}",
+                        request.IssueDescription);
+                }
+            }, "The damage report", out error)) return false;
+            error = failure;
+            return error == null;
+        }
+
         public bool Create(MaintenanceRequest request, out string error)
+        {
+            string validation = null;
+            if (!ServiceGuard.Save(() => CreateLocked(request, out validation), "The work order", out error)) return false;
+            error = validation;
+            return error == null;
+        }
+
+        private bool CreateLocked(MaintenanceRequest request, out string error)
         {
             error = null;
             Equipment equipment = null;
@@ -82,6 +119,16 @@ namespace EquipTrack.Services
             if (error != null)
                 return false;
 
+            var free = UnitTracking.Available(equipment.EquipmentId, DateTime.MaxValue).Select(u => u.Number).ToArray();
+            if (request.UnitNumbers.Length == 0)
+                request.UnitNumbers = free.Take(request.AffectedUnits ?? equipment.Quantity).ToArray();
+            if (!UnitTracking.Valid(request.UnitNumbers, request.AffectedUnits ?? request.UnitNumbers.Length, free))
+            {
+                error = "Choose active units that are not borrowed or already assigned to maintenance.";
+                return false;
+            }
+            request.AffectedUnits = request.UnitNumbers.Length;
+            request.BlocksFromSchedule = request.ScheduledDate.HasValue;
             EquipmentStatus previousStatus = equipment.Status;
             // An item already under maintenance keeps the status remembered by its other open order.
             MaintenanceRequest sibling = RepositoryFactory.Maintenance.GetAll().FirstOrDefault(item =>
@@ -89,7 +136,7 @@ namespace EquipTrack.Services
             request.EquipmentStatusBeforeMaintenance = previousStatus != EquipmentStatus.UnderMaintenance ? previousStatus
                 : sibling?.EquipmentStatusBeforeMaintenance ?? EquipmentStatus.Available;
             request.Status = request.ScheduledDate.HasValue ? MaintenanceStatus.Scheduled : MaintenanceStatus.Reported;
-            if (Blocks(request, DateTime.Today))
+            if (Blocks(request, DateTime.Today) && request.AffectedUnits == equipment.Quantity)
                 equipment.Status = EquipmentStatus.UnderMaintenance;
 
             return ServiceGuard.Save(() =>
@@ -109,6 +156,14 @@ namespace EquipTrack.Services
         /// </summary>
         public bool UpdateStatus(int requestId, MaintenanceStatus status, MaintenanceRequest details, out string error)
         {
+            string validation = null;
+            if (!ServiceGuard.Save(() => UpdateLocked(requestId, status, details, out validation), "Work order update", out error)) return false;
+            error = validation;
+            return error == null;
+        }
+
+        private bool UpdateLocked(int requestId, MaintenanceStatus status, MaintenanceRequest details, out string error)
+        {
             error = null;
             MaintenanceRequest request = GetById(requestId);
             if (request == null)
@@ -127,6 +182,12 @@ namespace EquipTrack.Services
             if (error != null)
                 return false;
 
+            if (status == MaintenanceStatus.InProgress && request.UnitNumbers.Any(
+                UnitTracking.Busy(request.EquipmentId, DateTime.Today, requestId).Contains))
+            {
+                error = "Return the selected units before starting maintenance.";
+                return false;
+            }
             MaintenanceStatus previousStatus = request.Status;
             request.Status = status;
             request.AssignedTechnician = (details.AssignedTechnician ?? string.Empty).Trim();

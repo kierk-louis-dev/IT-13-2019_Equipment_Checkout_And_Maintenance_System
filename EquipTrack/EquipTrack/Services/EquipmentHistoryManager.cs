@@ -10,6 +10,8 @@ namespace EquipTrack.Services
     {
         public static void Log(int equipmentId, string changeType, string oldValue, string newValue, string reason)
         {
+            // Long review notes are preserved on the report. Keep the history field within its SQL limit.
+            if (reason != null && reason.Length > 1000) reason = reason.Substring(0, 997) + "...";
             RepositoryFactory.EquipmentHistory.Add(new EquipmentHistory
             {
                 EquipmentId = equipmentId,
