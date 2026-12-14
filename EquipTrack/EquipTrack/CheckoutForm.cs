@@ -117,8 +117,11 @@ namespace EquipTrack
             }
 
             bool eligible = borrowerManager.IsEligibleForCheckout(borrower);
-            lblBName.Text = borrower.FullName + " - " + borrowerManager.ActiveCheckoutCount(borrower.BorrowerId) + " of " +
-                borrower.BorrowingLimit + " checkouts in use" + (eligible ? string.Empty : " - NOT ELIGIBLE");
+            int activeCheckouts = borrowerManager.ActiveCheckoutCount(borrower.BorrowerId);
+            int effectiveLimit = borrowerManager.EffectiveBorrowingLimit(borrower);
+            string checkoutLimit = effectiveLimit == 0 ? "No limit" : effectiveLimit.ToString();
+            lblBName.Text = borrower.FullName + " - " + activeCheckouts + " of " +
+                checkoutLimit + " checkouts in use" + (eligible ? string.Empty : " - NOT ELIGIBLE");
             lblBName.ForeColor = eligible ? Color.DarkGreen : Color.DarkRed;
         }
 
