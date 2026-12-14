@@ -2,7 +2,7 @@
 
 Reviewed 13 December 2026 against Project 8, Equipment Checkout and Maintenance System.
 
-The Release build passed without warnings or errors. The revised schema has 18 tables. The isolated LocalDB run passed 130 assertions. See [test coverage and limitations](Testing%20Evidence.md). “Present” means implementation was found in source.
+The Release build passed without warnings or errors. The revised schema has 19 tables. The isolated LocalDB run passed 130 assertions. See [test coverage and limitations](Testing%20Evidence.md). “Present” means implementation was found in source.
 
 ## Requirements
 
