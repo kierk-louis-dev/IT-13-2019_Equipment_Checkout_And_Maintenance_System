@@ -2,6 +2,24 @@
 
 Requires SQL Server 2016 or later (Express, Developer, or LocalDB).
 
+## Acquisition records
+
+Existing databases can run the additive migration below once after the earlier workflow updates. Both full setup scripts already include it. The app uses OPENJSON for bulk serial entry and needs database compatibility level 130 or higher.
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\Acquisitions.sql
+```
+
+Each existing asset tag starts with an opening balance. Unknown dates and zero legacy prices are left blank in this balance. Legacy serials are assigned to a unit only when the record has one unit. Re-running the migration preserves recorded batches.
+
+## Stock totals
+
+After Acquisitions.sql, run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\UnitStock.sql` for existing installations. The migration stops if the original quantities disagree with recorded units. Reconcile discrepancies before rerunning. The stock trigger counts active units after unit changes. Keep excluded units for audit history.
+
+## Individual unit tracking
+
+Run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\UnitTracking.sql` after UnitStock.sql on an existing installation. Both setup scripts include this migration. CheckoutUnit maps each loan position to a physical unit. ReturnedUnit joins those assignments to return inspections, including partial returns. MaintenanceUnit records which units each order covers. Existing ambiguous loans are left unassigned and further issues for that asset are blocked until reconciled. Historical activity with no reliable ID cannot be attributed to a unit.
+
 ## Borrower standing and checkout workflows
 
 For an existing installation, close the app and back up the database and run these commands from the project root. The full setup scripts already include both updates. WorkflowUpgrade.sql preserves old assessments as unit zero, allows several receipts per checkout, and adds repair quantities and the reminder interval.
@@ -12,6 +30,10 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\WorkflowUpgrade.sql
 ```
 
 Run `Database\Backup-Local.ps1` from PowerShell to make a copy-only database backup with checksums and verify it using RESTORE VERIFYONLY. The file stays in %LOCALAPPDATA%\EquipTrack\Backups. Keep these files private. They include personal records and credential hashes. Copy photo files separately because the database stores paths. For a clean submission use the seed script EquipTrack_Backup.sql.
+
+## Departments / classes
+
+Departments are now stored in a `Department` table and managed in the app under **Categories → Department / Class**. For an existing installation, close EquipTrack and run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\Departments.sql`. It creates the table, removes the old fixed-list constraint on `Borrowers.DepartmentOrClass`, and seeds the standard departments plus any department a borrower already uses. Both full setup scripts include it, so they are also safe to re-run.
 
 ## Updating return receipts
 

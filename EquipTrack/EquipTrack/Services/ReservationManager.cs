@@ -9,6 +9,9 @@ namespace EquipTrack.Services
     {
         public Equipment Equipment { get; set; }
         public int FreeUnits { get; set; }
+        public int Borrowed { get; set; }
+        public int Reserved { get; set; }
+        public int Maintenance { get; set; }
         public string Reason { get; set; }
     }
 
@@ -54,9 +57,12 @@ namespace EquipTrack.Services
                     continue;
 
                 string reason;
-                int free = commitments.FreeUnits(equipment, from, to, excludeReservationId, out reason);
+                var result = new EquipmentAvailability { Equipment = equipment };
+                int free = commitments.FreeUnits(equipment, from, to, excludeReservationId, out reason, result);
+                result.FreeUnits = free;
+                result.Reason = reason;
                 if (free >= quantity || (includeUnavailable && equipment.Quantity >= quantity))
-                    results.Add(new EquipmentAvailability { Equipment = equipment, FreeUnits = free, Reason = reason });
+                    results.Add(result);
             }
             return results.OrderBy(item => item.Equipment.Name).ToList();
         }
@@ -340,10 +346,12 @@ namespace EquipTrack.Services
 
                 var blocking = open.Where(order => MaintenanceManager.Blocks(order, through)).ToList();
                 if (blocking.Any(order => !order.AffectedUnits.HasValue)) return asset.Quantity;
-                return Math.Min(asset.Quantity, blocking.Sum(order => order.AffectedUnits.Value));
+                return Math.Min(asset.Quantity, blocking.SelectMany(order => order.UnitNumbers).Distinct().Count() +
+                    blocking.Where(order => order.UnitNumbers.Length == 0).Sum(order => order.AffectedUnits.Value));
             }
 
-            public int FreeUnits(Equipment equipment, DateTime from, DateTime to, int excludeReservationId, out string reason)
+            public int FreeUnits(Equipment equipment, DateTime from, DateTime to, int excludeReservationId, out string reason,
+                EquipmentAvailability breakdown = null)
             {
                 reason = null;
                 from = from.Date;
@@ -356,19 +364,20 @@ namespace EquipTrack.Services
 
                 // Maintenance has no end date, so it blocks from its start onward.
                 int held = MaintenanceUnits(equipment, to);
-                if (held >= equipment.Quantity)
+                if (breakdown != null) breakdown.Maintenance = held;
+                if (held >= equipment.Quantity && breakdown == null)
                 {
                     reason = equipment.Name + " is under or scheduled for maintenance.";
                     return 0;
                 }
 
-                var spans = new List<Tuple<DateTime, DateTime, int, string>>();
+                var spans = new List<Tuple<DateTime, DateTime, int, string, bool>>();
                 foreach (Reservation item in Reservations)
                 {
                     if (item.EquipmentId == equipment.EquipmentId && item.ReservationId != excludeReservationId &&
                         (item.Status == ReservationStatus.Pending || item.Status == ReservationStatus.Confirmed))
                         spans.Add(Tuple.Create(item.PickupDate.Date, item.ReturnDate.Date, item.Quantity,
-                            item.Status.ToString().ToLowerInvariant() + " reservation #" + item.ReservationId));
+                            item.Status.ToString().ToLowerInvariant() + " reservation #" + item.ReservationId, false));
                 }
                 foreach (Checkout checkout in activeCheckouts)
                 {
@@ -376,15 +385,28 @@ namespace EquipTrack.Services
                     // An overdue item is still out today.
                     DateTime end = checkout.DueDate.Date < DateTime.Today ? DateTime.Today : checkout.DueDate.Date;
                     if (units > 0)
-                        spans.Add(Tuple.Create(checkout.CheckoutDate.Date, end, units, "checkout #" + checkout.CheckoutId));
+                        spans.Add(Tuple.Create(checkout.CheckoutDate.Date, end, units, "checkout #" + checkout.CheckoutId, true));
                 }
 
                 var overlapping = spans.Where(span => span.Item1 <= to && span.Item2 >= from).ToList();
                 int peak = 0;
-                foreach (DateTime day in overlapping.Select(span => span.Item1 > from ? span.Item1 : from))
-                    peak = Math.Max(peak, overlapping.Where(span => span.Item1 <= day && span.Item2 >= day).Sum(span => span.Item3));
+                // Use the same day for both counts, even if a later booking replaces a loan.
+                foreach (DateTime day in overlapping.Select(span => span.Item1 > from ? span.Item1 : from).Distinct().OrderBy(d => d))
+                {
+                    var onDay = overlapping.Where(span => span.Item1 <= day && span.Item2 >= day).ToList();
+                    int committed = onDay.Sum(span => span.Item3);
+                    if (committed <= peak) continue;
+                    peak = committed;
+                    if (breakdown != null)
+                    {
+                        breakdown.Borrowed = onDay.Where(span => span.Item5).Sum(span => span.Item3);
+                        breakdown.Reserved = peak - breakdown.Borrowed;
+                    }
+                }
 
-                if (overlapping.Count > 0)
+                if (held >= equipment.Quantity)
+                    reason = equipment.Name + " is under or scheduled for maintenance.";
+                else if (overlapping.Count > 0)
                     reason = equipment.Name + " is held by " + string.Join(", ", overlapping.Select(span => span.Item4)) + ".";
                 return Math.Max(0, equipment.Quantity - held - peak);
             }

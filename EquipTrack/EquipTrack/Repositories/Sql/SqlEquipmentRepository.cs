@@ -52,7 +52,7 @@ namespace EquipTrack.Repositories
                 "INSERT INTO dbo.Equipment (AssetTag, Name, Description, CategoryId, LocationId, Brand, Model, SerialNumber, " +
                 "PurchaseDate, Cost, WarrantyExpiry, Condition, Status, Quantity, PhotoPath) OUTPUT INSERTED.EquipmentId " +
                 "VALUES (@AssetTag, @Name, @Description, @CategoryId, @LocationId, @Brand, @Model, @Serial, " +
-                "@PurchaseDate, @Cost, @Warranty, @Condition, @Status, @Quantity, @PhotoPath)",
+                "@PurchaseDate, @Cost, @Warranty, @Condition, @Status, 0, @PhotoPath)",
                 Parameters(item));
         }
 
@@ -63,7 +63,7 @@ namespace EquipTrack.Repositories
                 "UPDATE dbo.Equipment SET AssetTag = @AssetTag, Name = @Name, Description = @Description, " +
                 "CategoryId = @CategoryId, LocationId = @LocationId, Brand = @Brand, Model = @Model, SerialNumber = @Serial, " +
                 "PurchaseDate = @PurchaseDate, Cost = @Cost, WarrantyExpiry = @Warranty, Condition = @Condition, " +
-                "Status = @Status, Quantity = @Quantity, PhotoPath = @PhotoPath WHERE EquipmentId = @Id",
+                "Status = @Status, PhotoPath = @PhotoPath WHERE EquipmentId = @Id",
                 Parameters(item));
         }
 
@@ -104,7 +104,6 @@ namespace EquipTrack.Repositories
                 SqlDb.P("@Warranty", item.WarrantyExpiry),
                 SqlDb.P("@Condition", item.Condition.ToString()),
                 SqlDb.P("@Status", item.Status.ToString()),
-                SqlDb.P("@Quantity", item.Quantity),
                 SqlDb.P("@PhotoPath", item.PhotoPath)
             };
         }

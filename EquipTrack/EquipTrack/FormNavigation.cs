@@ -60,8 +60,7 @@ namespace EquipTrack
                 AddAdminNavigation(form);
             else if (form is EquipmentForm)
             {
-                foreach (string actionName in new[] { "btnAddEquipment", "btnStockAdjust", "btnEditItem", "btnRetire",
-                    "btnTransfer", "btnWriteOff", "btnCategories", "btnLocations" })
+                foreach (string actionName in new[] { "btnAddEquipment", "btnMoreActions" })
                 {
                     Control[] actions = form.Controls.Find(actionName, true);
                     if (actions.Length > 0)
@@ -111,7 +110,92 @@ namespace EquipTrack
                     button.Click += (sender, args) => Navigate(form, pageName);
             }
 
+            EnableFind(form);
             EnableResponsiveLayout(form);
+        }
+
+        // Prefer the current page's live filter. Other lists support Find and Find next.
+        internal static void EnableFind(Form form)
+        {
+            IEnumerable<Control> Children(Control parent)
+            {
+                foreach (Control child in parent.Controls)
+                {
+                    yield return child;
+                    if (child is DataGridView) continue;
+                    foreach (var nested in Children(child)) yield return nested;
+                }
+            }
+
+            var controls = Children(form).ToArray();
+            var tables = controls.OfType<DataGridView>().ToArray();
+            foreach (var table in tables)
+            {
+                table.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+                table.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                if (table.ReadOnly && table.AlternatingRowsDefaultCellStyle.BackColor.IsEmpty)
+                    table.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 249, 252);
+            }
+            var searches = controls.OfType<TextBox>().Where(t =>
+                t.Name == "txtSearch" || t.Name == "txtActiveSearch" || t.Name == "txtHistorySearch").ToArray();
+            foreach (var input in searches)
+            {
+                if (string.IsNullOrEmpty(input.AccessibleName)) input.AccessibleName = input.PlaceholderText;
+                input.KeyDown += (s, e) =>
+                {
+                    if (e.KeyCode != Keys.Escape || input.TextLength == 0) return;
+                    input.Clear();
+                    e.SuppressKeyPress = true;
+                };
+            }
+            string last = "";
+            form.KeyPreview = true;
+            form.KeyDown += (s, e) =>
+            {
+                if (e.KeyData != (Keys.Control | Keys.F) && e.KeyData != Keys.F3) return;
+                var input = searches.FirstOrDefault(t => t.Visible && t.Enabled);
+                if (input != null)
+                {
+                    e.SuppressKeyPress = true;
+                    input.Focus();
+                    input.SelectAll();
+                    return;
+                }
+                var active = controls.OfType<ComboBox>().FirstOrDefault(c => c.Name == "cmbActive" && c.Visible);
+                if (active != null)
+                {
+                    e.SuppressKeyPress = true;
+                    active.Focus();
+                    active.SelectAll();
+                    return;
+                }
+                var grid = tables.Where(t => t.Visible && t.Enabled && t.ReadOnly)
+                    .OrderByDescending(t => t.ContainsFocus).ThenByDescending(t => t.Width * t.Height).FirstOrDefault();
+                if (grid == null) return;
+                e.SuppressKeyPress = true;
+                if (e.KeyCode == Keys.F || last.Length == 0)
+                {
+                    var query = Dialogs.TextInput(last);
+                    if (!Dialogs.Show(form, "Find in table", "Find", () =>
+                        string.IsNullOrWhiteSpace(query.Text) ? "Enter a search term." : null,
+                        new Dialogs.Field("Text to find (F3 for next match)", query))) return;
+                    last = query.Text.Trim();
+                }
+                int start = grid.CurrentCell?.RowIndex ?? -1;
+                for (int n = 1; n <= grid.Rows.Count; n++)
+                {
+                    var row = grid.Rows[(start + n) % grid.Rows.Count];
+                    if (!row.Visible || row.IsNewRow) continue;
+                    var match = row.Cells.Cast<DataGridViewCell>().FirstOrDefault(cell => cell.Visible &&
+                        Convert.ToString(cell.FormattedValue).IndexOf(last, StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (match == null) continue;
+                    grid.Focus();
+                    grid.CurrentCell = match;
+                    match.Selected = true;
+                    return;
+                }
+                MessageBox.Show(form, "No matching rows in this table.", "Find", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            };
         }
 
         internal static void EnableResponsiveLayout(Form form)
@@ -144,8 +228,14 @@ namespace EquipTrack
         {
             foreach (Control child in parent.Controls)
             {
-                Rectangle original = originalBounds[child];
-                Size originalParent = originalParentSizes[child];
+                // Controls created after the layout was captured (a grid's cell editor, runtime panels) and
+                // the scroll bars inside grids manage their own layout, so they are left alone.
+                Rectangle original;
+                Size originalParent;
+                if (child is ScrollBar ||
+                    !originalBounds.TryGetValue(child, out original) ||
+                    !originalParentSizes.TryGetValue(child, out originalParent))
+                    continue;
                 if (originalParent.Width <= 0 || originalParent.Height <= 0)
                     continue;
 
@@ -156,7 +246,8 @@ namespace EquipTrack
                     (int)Math.Round(original.Y * scaleY),
                     Math.Max(1, (int)Math.Round(original.Width * scaleX)),
                     Math.Max(1, (int)Math.Round(original.Height * scaleY)));
-                ScaleChildren(child, originalBounds, originalParentSizes);
+                if (!(child is DataGridView))
+                    ScaleChildren(child, originalBounds, originalParentSizes);
             }
         }
 

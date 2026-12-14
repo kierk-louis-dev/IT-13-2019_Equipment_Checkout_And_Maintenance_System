@@ -21,6 +21,9 @@ namespace EquipTrack
             btnSignIn.AccessibleName = "Sign in";
             btnSignIn.Click += btnSignIn_Click;
             AcceptButton = btnSignIn;
+            txtUsername.PlaceholderText = "Enter username";
+            txtPassword.PlaceholderText = "Enter password";
+            Shown += (s, e) => txtUsername.Focus();
         }
 
         internal void ClearCredentials()

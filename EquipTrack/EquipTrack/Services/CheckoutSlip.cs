@@ -74,6 +74,13 @@ namespace EquipTrack.Services
                 Equipment equipment = WorkflowData.Equipment.GetById(item.EquipmentId);
                 lines.Add(item.Quantity + " x " + (equipment == null ? "Equipment #" + item.EquipmentId
                     : equipment.AssetTag + "  " + equipment.Name) + "   Condition: " + item.ConditionAtCheckout);
+                if (equipment != null && item.UnitNumbers.Length > 0)
+                {
+                    var labels = UnitTracking.UnitLabels(equipment);
+                    foreach (int number in item.UnitNumbers)
+                        lines.Add("    " + labels[number]);
+                }
+                else lines.Add("    Unit ID not recorded");
                 IList<string> accessories = manager.IssuedAccessories(checkout.CheckoutId, item.EquipmentId);
                 if (accessories != null && accessories.Count > 0)
                     lines.Add("      Includes: " + string.Join(", ", accessories));

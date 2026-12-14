@@ -15,6 +15,16 @@ namespace EquipTrack.Repositories
         public XmlLocationRepository() : base(() => InMemoryStore.Locations, x => x.LocationId, (x, id) => x.LocationId = id) { }
     }
 
+    internal sealed class XmlDepartmentRepository : XmlRepository<Department>, IDepartmentRepository
+    {
+        public XmlDepartmentRepository() : base(() => InMemoryStore.Departments, x => x.DepartmentId, (x, id) => x.DepartmentId = id) { }
+
+        public void Delete(int id)
+        {
+            InMemoryStore.RunInTransaction(() => InMemoryStore.Departments.RemoveAll(x => x.DepartmentId == id));
+        }
+    }
+
     internal sealed class XmlReservationRepository : XmlRepository<Reservation>, IReservationRepository
     {
         public XmlReservationRepository() : base(() => InMemoryStore.Reservations, x => x.ReservationId, (x, id) => x.ReservationId = id) { }

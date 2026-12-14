@@ -35,6 +35,7 @@ namespace EquipTrack.Repositories
         public static IEquipmentRepository Equipment => Get<IEquipmentRepository>();
         public static IEquipmentCategoryRepository EquipmentCategories => Get<IEquipmentCategoryRepository>();
         public static ILocationRepository Locations => Get<ILocationRepository>();
+        public static IDepartmentRepository Departments => Get<IDepartmentRepository>();
         public static IReservationRepository Reservations => Get<IReservationRepository>();
         public static ICheckoutRepository Checkouts => Get<ICheckoutRepository>();
         public static IReturnRepository Returns => Get<IReturnRepository>();
@@ -117,14 +118,14 @@ namespace EquipTrack.Repositories
             {
                 using (SqlConnection connection = SqlConnectionFactory.Open())
                 using (var command = new SqlCommand(
-                    "SELECT COUNT(*) FROM sys.tables WHERE COL_LENGTH('dbo.ReturnItemAssessment', 'UnitNumber') IS NOT NULL " +
+                    "SELECT COUNT(*) FROM sys.tables WHERE COL_LENGTH('dbo.EquipmentUnit','StockState') IS NOT NULL AND COL_LENGTH('dbo.ReturnItemAssessment', 'UnitNumber') IS NOT NULL " +
                     "AND COL_LENGTH('dbo.MaintenanceRequest', 'AffectedUnits') IS NOT NULL AND COL_LENGTH('dbo.Policy', 'ReminderIntervalDays') IS NOT NULL " +
                     "AND schema_id = SCHEMA_ID(N'dbo') AND name IN (N'Users', N'Borrowers', " +
-                    "N'BorrowerStandingEvent', N'Equipment', N'EquipmentCategory', N'Location', N'Reservation', N'Checkout', N'CheckoutItem', " +
+                    "N'BorrowerStandingEvent', N'Equipment', N'EquipmentCategory', N'Location', N'Department', N'Reservation', N'Checkout', N'CheckoutItem', " +
                     "N'ReturnRecord', N'ReturnItemAssessment', N'ConditionReport', N'DamageReport', N'ReminderRecord', " +
-                    "N'MaintenanceRequest', N'MaintenanceRecord', N'EquipmentHistory', N'Policy')", connection))
+                    "N'MaintenanceRequest', N'MaintenanceRecord', N'EquipmentHistory', N'EquipmentAcquisition', N'EquipmentUnit', N'CheckoutUnit', N'MaintenanceUnit', N'Policy')", connection))
                 {
-                    return (int)command.ExecuteScalar() == 18
+                    return (int)command.ExecuteScalar() == 23
                         ? null
                         : "The SQL schema needs an update. Run Database\\EquipTrack.sql (see Database\\README.md).";
                 }
@@ -143,6 +144,7 @@ namespace EquipTrack.Repositories
             instances[typeof(IEquipmentRepository)] = new SqlEquipmentRepository();
             instances[typeof(IEquipmentCategoryRepository)] = new SqlEquipmentCategoryRepository();
             instances[typeof(ILocationRepository)] = new SqlLocationRepository();
+            instances[typeof(IDepartmentRepository)] = new SqlDepartmentRepository();
             instances[typeof(IReservationRepository)] = new SqlReservationRepository();
             instances[typeof(ICheckoutRepository)] = new SqlCheckoutRepository();
             instances[typeof(IReturnRepository)] = new SqlReturnRepository();

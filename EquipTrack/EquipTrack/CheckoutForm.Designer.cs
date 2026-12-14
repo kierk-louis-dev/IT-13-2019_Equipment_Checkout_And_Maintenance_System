@@ -10,9 +10,6 @@ namespace EquipTrack
         private Label lblBorrowerId;
         private ComboBox cmbBorrower;
         private Label lblBName;
-        private Label lblAssetTag;
-        private ComboBox cmbEquipment;
-        private Button btnAddItem;
         private Label lblCheckoutDate;
         private DateTimePicker dtpCheckoutDate;
         private Label lblDueDate;
@@ -59,9 +56,6 @@ namespace EquipTrack
             this.lblBorrowerId = new Label();
             this.cmbBorrower = new ComboBox();
             this.lblBName = new Label();
-            this.lblAssetTag = new Label();
-            this.cmbEquipment = new ComboBox();
-            this.btnAddItem = new Button();
             this.lblCheckoutDate = new Label();
             this.dtpCheckoutDate = new DateTimePicker();
             this.lblDueDate = new Label();
@@ -125,30 +119,8 @@ namespace EquipTrack
             this.lblBName.Name = "lblBName";
             this.lblBName.TabIndex = 4;
 
-            this.lblAssetTag.Location = new Point(20, 18);
-            this.lblAssetTag.AutoSize = true;
-            this.lblAssetTag.Text = "Search equipment by asset tag or name";
-            this.lblAssetTag.Name = "lblAssetTag";
-            this.lblAssetTag.TabIndex = 5;
 
-            this.cmbEquipment.Location = new Point(20, 42);
-            this.cmbEquipment.Size = new Size(450, 23);
-            this.cmbEquipment.DropDownStyle = ComboBoxStyle.DropDown;
-            this.cmbEquipment.DropDownWidth = 480;
-            this.cmbEquipment.AccessibleName = "Search equipment by asset tag or name";
-            this.cmbEquipment.Name = "cmbEquipment";
-            this.cmbEquipment.TabIndex = 6;
 
-            this.btnAddItem.Location = new Point(220, 75);
-            this.btnAddItem.Size = new Size(110, 30);
-            this.btnAddItem.Text = "Add equipment";
-            this.btnAddItem.BackColor = Color.White;
-            this.btnAddItem.ForeColor = Color.FromArgb(91, 67, 181);
-            this.btnAddItem.FlatStyle = FlatStyle.Flat;
-            this.btnAddItem.UseVisualStyleBackColor = false;
-            this.btnAddItem.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
-            this.btnAddItem.Name = "btnAddItem";
-            this.btnAddItem.TabIndex = 7;
 
             this.lblCheckoutDate.Location = new Point(20, 18);
             this.lblCheckoutDate.AutoSize = true;
@@ -178,7 +150,7 @@ namespace EquipTrack
 
             this.btnConfirm.Location = new Point(1114, 328);
             this.btnConfirm.Size = new Size(140, 30);
-            this.btnConfirm.Text = "Confirm checkout";
+            this.btnConfirm.Text = "Select units →";
             this.btnConfirm.BackColor = Color.FromArgb(91, 67, 181);
             this.btnConfirm.ForeColor = Color.White;
             this.btnConfirm.FlatStyle = FlatStyle.Flat;
@@ -364,9 +336,6 @@ namespace EquipTrack
             this.pnlEquipment.Location = new Point(753, 80);
             this.pnlEquipment.Size = new Size(501, 116);
             this.Controls.Add(this.pnlEquipment);
-            this.pnlEquipment.Controls.Add(this.lblAssetTag);
-            this.pnlEquipment.Controls.Add(this.cmbEquipment);
-            this.pnlEquipment.Controls.Add(this.btnAddItem);
             this.pnlCheckoutDetails.Name = "pnlCheckoutDetails";
             this.pnlCheckoutDetails.BackColor = Color.White;
             this.pnlCheckoutDetails.Location = new Point(236, 212);
@@ -381,7 +350,7 @@ namespace EquipTrack
 
             this.lblReservation.Location = new Point(476, 18);
             this.lblReservation.AutoSize = true;
-            this.lblReservation.Text = "Confirmed reservation (or walk-in)";
+            this.lblReservation.Text = "Confirmed reservation";
             this.lblReservation.Name = "lblReservation";
             this.pnlCheckoutDetails.Controls.Add(this.lblReservation);
 

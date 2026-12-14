@@ -9,18 +9,11 @@ namespace EquipTrack.Services
 {
     public sealed class BorrowerManager
     {
-        public static IReadOnlyList<string> Departments { get; } = Array.AsReadOnly(new[]
+        /// <summary>The departments / classes an administrator maintains on the Categories screen.</summary>
+        public static IReadOnlyList<string> Departments
         {
-            "Department of Accounting Education (DAE)",
-            "Department of Arts and Sciences Education (DASE)",
-            "Department of Business Administration Education (DBAE)",
-            "Department of Criminal Justice Education (DCJE)",
-            "Department of Engineering Education (DEE)",
-            "Department of Hospitality Education (DHE)",
-            "Department of Teacher Education (DTE)",
-            "Department of Computing Education (DCE)",
-            "Graduate School (GS)"
-        });
+            get { return new List<string>(new DepartmentManager().GetNames()); }
+        }
 
         public IList<Borrower> GetAll()
         {
@@ -42,9 +35,24 @@ namespace EquipTrack.Services
             return RepositoryFactory.Checkouts.GetActive().Count(checkout => checkout.BorrowerId == borrowerId);
         }
 
+        public int EffectiveBorrowingLimit(Borrower borrower)
+        {
+            if (borrower == null)
+                return 0;
+
+            int maximum = new PolicyManager().Get().DefaultBorrowingLimit;
+            if (maximum == 0)
+                return borrower.BorrowingLimit;
+            return borrower.BorrowingLimit == 0 ? maximum : Math.Min(borrower.BorrowingLimit, maximum);
+        }
+
         public bool IsEligibleForCheckout(Borrower borrower)
         {
-            return borrower != null && borrower.CanBorrow(ActiveCheckoutCount(borrower.BorrowerId));
+            if (borrower == null || !borrower.IsActive || !borrower.IsEligible)
+                return false;
+
+            int limit = EffectiveBorrowingLimit(borrower);
+            return limit == 0 || ActiveCheckoutCount(borrower.BorrowerId) < limit;
         }
 
         public const string CodePrefix = "BRW-";
@@ -117,6 +125,7 @@ namespace EquipTrack.Services
         {
             error = null;
             string normalizedName = null;
+            int maximumBorrowingLimit = new PolicyManager().Get().DefaultBorrowingLimit;
             if (edited == null || string.IsNullOrWhiteSpace(edited.BorrowerCode) ||
                 string.IsNullOrWhiteSpace(edited.FullName) || string.IsNullOrWhiteSpace(edited.DepartmentOrClass))
                 error = "Borrower ID, full name, and department/class are required.";
@@ -124,8 +133,11 @@ namespace EquipTrack.Services
                 error = "Select a department from the list.";
             else if (!TryNormalizeName(edited.FullName, out normalizedName))
                 error = "Enter the full name as: Last name, First name, Middle name (example: Dela Cruz, Juan, Santos).";
-            else if (edited.BorrowingLimit < 1)
-                error = "Borrowing limit must be at least one.";
+            else if (edited.BorrowingLimit < 0)
+                error = "Borrowing limit cannot be negative.";
+            else if (maximumBorrowingLimit > 0 &&
+                (edited.BorrowingLimit < 1 || edited.BorrowingLimit > maximumBorrowingLimit))
+                error = "Borrowing limit must be between 1 and the administrator's maximum of " + maximumBorrowingLimit + ".";
             else
             {
                 Borrower duplicate = Find(edited.BorrowerCode.Trim());

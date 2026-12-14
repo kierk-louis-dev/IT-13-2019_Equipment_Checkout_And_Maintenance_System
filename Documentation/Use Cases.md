@@ -43,6 +43,6 @@ Issue ..> Availability : <<include>>
 | --- | --- |
 | Sign in | An active account and valid credentials are required. The account determines access. |
 | Suspend / reinstate | A reason is required; date and staff member are saved. |
-| Equipment changes | Admin only. A reason is required and the change is logged. |
+| Equipment changes | Staff and Admin can edit descriptions and photos, transfer groups with a reason, report unit damage and assess returns. Admin manages purchases, corrections, write-offs, retirement, categories and locations. Equipment history records changes. |
 | Retire / write off all | Blocked for checked-out or reserved items and items with an open work order. |
 | Maintenance | Reported, Scheduled, In Progress, Completed. Open orders can be cancelled. |
