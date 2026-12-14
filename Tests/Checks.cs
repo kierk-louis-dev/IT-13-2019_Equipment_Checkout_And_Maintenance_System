@@ -464,15 +464,21 @@ internal static class Checks
             && Units(EquipmentStatus.Reserved) == 5 && reservations.Cancel(hold.ReservationId, out error));
         var pending = Booking(bid);
         using (var form = new ReservationForm())
-            Check("Review button", form.Controls.Find("btnRequestReview", true).Length == 1);
-        Check("Pending hold", reservations.Save(pending, false, out _, out error, pending: true)
-            && pending.Status == ReservationStatus.Pending && reports.ReservationsForReview() > 0
+            Check("Direct reservation only", form.Controls.Find("btnRequestReview", true).Length == 0 &&
+                form.Controls.Find("btnSubmit", true).Length == 1);
+        // Simulate a pending record saved by an older version.
+        pending.Status = ReservationStatus.Pending;
+        pending.CreatedAt = DateTime.Now;
+        WorkflowData.Reservations.Add(pending);
+        Check("Pending hold", reports.ReservationsForReview() > 0
             && Units(EquipmentStatus.Reserved) == 5 && !Issue(out _));
         Check("Decline releases units", reservations.Decline(pending.ReservationId, out error)
             && Units(EquipmentStatus.Available) == 5);
         pending = Booking(bid);
-        Check("Approval", reservations.Save(pending, false, out _, out error, true)
-            && reservations.Confirm(pending.ReservationId, out error));
+        pending.Status = ReservationStatus.Pending;
+        pending.CreatedAt = DateTime.Now;
+        WorkflowData.Reservations.Add(pending);
+        Check("Approval", reservations.Confirm(pending.ReservationId, out error));
         pending.Quantity = 3;
         Check("Edit reservation", reservations.Save(pending, false, out _, out error)
             && Units(EquipmentStatus.Reserved) == 3 && reservations.Cancel(pending.ReservationId, out error));

@@ -50,7 +50,7 @@ Fill in the fields and select **Save borrower** to register. Select a row to edi
 ## Reservations
 Admin and Staff can both choose an eligible borrower, dates, quantity and equipment, then click **Confirm Reservation**. The booking holds those units immediately for the selected dates. Use **Clear** to reset the form.
 
-Choose **Submit for review** to create a pending request instead. The requested units are held immediately. Select the pending row and choose **Confirm** or **Decline**. Declining releases the hold. The equipment history records reservation changes and custody transfers, including the borrower, quantity and staff member.
+Existing pending requests from earlier versions still hold units. Select the pending row and choose **Confirm** or **Decline**. Declining releases the hold. The equipment history records reservation changes and custody transfers, including the borrower, quantity and staff member.
 
 Select a confirmed row to **Edit Reservation** or **Cancel Reservation**. When editing, use **Save Changes** or **Discard**. During the pickup window, **Proceed to Checkout** loads the borrower, item, quantity and due date. Complete checkout to mark the reservation fulfilled.
 
