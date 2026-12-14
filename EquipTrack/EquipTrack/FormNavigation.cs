@@ -144,8 +144,14 @@ namespace EquipTrack
         {
             foreach (Control child in parent.Controls)
             {
-                Rectangle original = originalBounds[child];
-                Size originalParent = originalParentSizes[child];
+                // Controls created after the layout was captured (a grid's cell editor, runtime panels) and
+                // the scroll bars inside grids manage their own layout, so they are left alone.
+                Rectangle original;
+                Size originalParent;
+                if (child is ScrollBar ||
+                    !originalBounds.TryGetValue(child, out original) ||
+                    !originalParentSizes.TryGetValue(child, out originalParent))
+                    continue;
                 if (originalParent.Width <= 0 || originalParent.Height <= 0)
                     continue;
 
@@ -156,7 +162,8 @@ namespace EquipTrack
                     (int)Math.Round(original.Y * scaleY),
                     Math.Max(1, (int)Math.Round(original.Width * scaleX)),
                     Math.Max(1, (int)Math.Round(original.Height * scaleY)));
-                ScaleChildren(child, originalBounds, originalParentSizes);
+                if (!(child is DataGridView))
+                    ScaleChildren(child, originalBounds, originalParentSizes);
             }
         }
 
