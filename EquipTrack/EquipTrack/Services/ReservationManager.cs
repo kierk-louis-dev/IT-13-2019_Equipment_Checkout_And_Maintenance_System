@@ -68,7 +68,7 @@ namespace EquipTrack.Services
         }
 
         // Only confirmed bookings can be edited. Waitlist promotion follows queue order.
-        public bool Save(Reservation reservation, bool waitlist, out bool canWaitlist, out string error, bool pending = false)
+        public bool Save(Reservation reservation, bool waitlist, out bool canWaitlist, out string error)
         {
             bool waitlistPossible = false;
             string failure = null;
@@ -115,8 +115,7 @@ namespace EquipTrack.Services
 
                     failure = null;
                     string before = EquipmentHistoryManager.Describe(existing);
-                    reservation.Status = waitlist ? ReservationStatus.Waitlisted :
-                        pending && existing == null ? ReservationStatus.Pending : ReservationStatus.Confirmed;
+                    reservation.Status = waitlist ? ReservationStatus.Waitlisted : ReservationStatus.Confirmed;
                     reservation.CreatedAt = existing?.CreatedAt ?? DateTime.Now;
                     reservation.CheckoutId = null;
                     if (existing == null)
