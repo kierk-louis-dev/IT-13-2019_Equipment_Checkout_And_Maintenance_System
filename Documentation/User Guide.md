@@ -29,7 +29,7 @@ Search by asset tag or name and filter by category, location or status. Select a
 
 ### Managing equipment (Admin)
 
-- **Edit equipment** lets you update the description and condition. Identity and original purchase details are locked.
+- **Edit equipment** lets you update the description and condition. A condition change needs a reason. Identity and original purchase details are locked.
 - **More actions → Transfer equipment** moves the whole group to another active location.
 - **More actions → Correct inventory** records newly found units or removes specific IDs counted in error. A reason is required. Found units receive new IDs without creating a purchase.
 - Stock is the number of active unit records, including loaned, reserved and maintenance units. Lost, written-off, retired and excluded units remain in history.

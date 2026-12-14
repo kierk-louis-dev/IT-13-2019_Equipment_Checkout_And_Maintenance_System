@@ -175,6 +175,7 @@ namespace EquipTrack
                 cmbActive.DroppedDown = false;
                 cmbActive.Items.Clear();
                 cmbActive.Items.AddRange(matches);
+                if (matches.Length > 0) cmbActive.DroppedDown = true;
                 cmbActive.Text = query;
                 cmbActive.Select(caret, 0);
             }

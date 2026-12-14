@@ -125,6 +125,7 @@ namespace EquipTrack.Repositories
                     "N'ReturnRecord', N'ReturnItemAssessment', N'ConditionReport', N'DamageReport', N'ReminderRecord', " +
                     "N'MaintenanceRequest', N'MaintenanceRecord', N'EquipmentHistory', N'EquipmentAcquisition', N'EquipmentUnit', N'CheckoutUnit', N'MaintenanceUnit', N'Policy')", connection))
                 {
+                    // The department-aware schema also requires the four acquisition and unit tables.
                     return (int)command.ExecuteScalar() == 23
                         ? null
                         : "The SQL schema needs an update. Run Database\\EquipTrack.sql (see Database\\README.md).";
