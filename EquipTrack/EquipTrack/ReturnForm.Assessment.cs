@@ -17,9 +17,16 @@ namespace EquipTrack
 
         private static Button ActionButton(string name, string text, int x, int y, int width)
         {
-            var button = new Button { Name = name, Text = text, Bounds = new Rectangle(x, y, width, 30),
-                BackColor = Color.White, ForeColor = Color.FromArgb(91, 67, 181),
-                Cursor = Cursors.Hand, FlatStyle = FlatStyle.Flat };
+            var button = new Button
+            {
+                Name = name,
+                Text = text,
+                Bounds = new Rectangle(x, y, width, 30),
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(91, 67, 181),
+                Cursor = Cursors.Hand,
+                FlatStyle = FlatStyle.Flat
+            };
             button.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
             return button;
         }
@@ -94,9 +101,11 @@ namespace EquipTrack
             filtering = true;
             try
             {
+                // Close the list while it still has items (see CheckoutForm.FilterOptions).
+                if (matches.Length == 0) cmbActive.DroppedDown = false;
                 cmbActive.Items.Clear();
                 cmbActive.Items.AddRange(matches);
-                cmbActive.DroppedDown = matches.Length > 0;
+                if (matches.Length > 0) cmbActive.DroppedDown = true;
                 cmbActive.Text = query;
                 cmbActive.Select(caret, 0);
             }
@@ -150,25 +159,25 @@ namespace EquipTrack
                     details.Add(name + "   " + item.ConditionAtCheckout + " → " + (missing ? "Missing" : condition.ToString()));
                     bool missingPart = false;
                     if (!deferred.Contains(item.EquipmentId) && !assigned.Contains(item.EquipmentId))
-                    foreach (DataGridViewRow part in dgvAccessories.Rows)
-                    {
-                        if (!(part.Tag is int id) || id != item.EquipmentId) continue;
-                        var cell = part.Cells[colAccResult.Index];
-                        cell.ReadOnly = missing;
-                        cell.Style.BackColor = missing ? Color.WhiteSmoke : Color.White;
-                        if (missing) continue;
-                        string result = Convert.ToString(cell.Value);
-                        if (result == "Not issued") continue;
-                        issued++;
-                        if (result == "Returned") received++;
-                        else if (result == "Missing")
+                        foreach (DataGridViewRow part in dgvAccessories.Rows)
                         {
-                            missingParts++;
-                            missingPart = true;
-                            details.Add("Missing: " + part.Cells[colAccName.Index].Value);
+                            if (!(part.Tag is int id) || id != item.EquipmentId) continue;
+                            var cell = part.Cells[colAccResult.Index];
+                            cell.ReadOnly = missing;
+                            cell.Style.BackColor = missing ? Color.WhiteSmoke : Color.White;
+                            if (missing) continue;
+                            string result = Convert.ToString(cell.Value);
+                            if (result == "Not issued") continue;
+                            issued++;
+                            if (result == "Returned") received++;
+                            else if (result == "Missing")
+                            {
+                                missingParts++;
+                                missingPart = true;
+                                details.Add("Missing: " + part.Cells[colAccName.Index].Value);
+                            }
+                            else uncheckedParts = true;
                         }
-                        else uncheckedParts = true;
-                    }
                     if (!missing) assigned.Add(item.EquipmentId);
                     var status = (DataGridViewComboBoxCell)row.Cells[colStatus.Index];
                     bool optionalService = missingPart && !missing && !broken;
