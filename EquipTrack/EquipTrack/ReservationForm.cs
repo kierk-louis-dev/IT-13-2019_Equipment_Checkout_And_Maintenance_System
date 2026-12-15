@@ -13,6 +13,11 @@ namespace EquipTrack
         private readonly ReservationManager manager = new ReservationManager();
 
         private int editingId;
+        private Option selectedBorrower;
+        private TypeaheadBox<Models.Borrower> borrowerSuggestions;
+        private Option selectedEquipment;
+        private TypeaheadBox<EquipmentAvailability> equipmentSuggestions;
+        private List<EquipmentAvailability> equipmentResults = new List<EquipmentAvailability>();
         private Dictionary<int, Reservation> records = new Dictionary<int, Reservation>();
 
         public ReservationForm()
@@ -37,6 +42,34 @@ namespace EquipTrack
             dtpPickup.ValueChanged += (sender, args) => RefreshEquipment();
             dtpReturn.ValueChanged += (sender, args) => RefreshEquipment();
             numQuantity.ValueChanged += (sender, args) => RefreshEquipment();
+            borrowerSuggestions = new TypeaheadBox<Models.Borrower>(txtBorrower,
+                ActiveBorrowers,
+                BorrowerText,
+                item => item.BorrowerCode + " " + BorrowerManager.FormatNameForDisplay(item.FullName),
+                item => SetBorrower(new Option(item.BorrowerId, BorrowerText(item))),
+                () =>
+                {
+                    // Typed text that was not picked from the suggestions: clear it, or go back to the last pick.
+                    if (txtBorrower.Text.Trim().Length == 0)
+                        SetBorrower(null);
+                    else
+                        SetBorrower(selectedBorrower);
+                });
+            btnPickBorrower.Click += (sender, args) => PickBorrower();
+            equipmentSuggestions = new TypeaheadBox<EquipmentAvailability>(txtEquipment,
+                () => equipmentResults,
+                item => EquipmentOption(item).Text,
+                item => item.Equipment.AssetTag + " " + item.Equipment.Name,
+                item => SetEquipment(EquipmentOption(item)),
+                () =>
+                {
+                    // Typed text that was not picked from the suggestions: clear it, or go back to the last pick.
+                    if (txtEquipment.Text.Trim().Length == 0)
+                        SetEquipment(null);
+                    else
+                        SetEquipment(selectedEquipment);
+                });
+            btnPickEquipment.Click += (sender, args) => PickEquipment();
             btnSubmit.Click += SubmitReservation;
             btnClear.Click += (sender, args) => ResetEditor();
             btnEdit.Click += (sender, args) =>
@@ -76,13 +109,6 @@ namespace EquipTrack
 
         private void LoadOptions()
         {
-            cmbBorrower.DisplayMember = "Text";
-            cmbBorrower.DataSource = WorkflowData.Borrowers.GetAll()
-                .Where(item => item.IsActive)
-                .OrderBy(item => item.FullName)
-                .Select(item => new Option(item.BorrowerId, item.BorrowerCode + " - " + item.FullName))
-                .ToList();
-
             var categories = new List<Option> { new Option(0, "All categories") };
             categories.AddRange(WorkflowData.Categories.GetAll().Where(item => item.IsActive)
                 .Select(item => new Option(item.EquipmentCategoryId, item.Name)));
@@ -98,6 +124,46 @@ namespace EquipTrack
             ResetDates();
         }
 
+        private void SetBorrower(Option borrower)
+        {
+            selectedBorrower = borrower;
+            string text = borrower == null ? string.Empty : borrower.Text;
+            if (borrowerSuggestions != null)
+                borrowerSuggestions.SetText(text);
+            else
+                txtBorrower.Text = text;
+        }
+
+        /// <summary>"BRW-1022 - Juan, Kierk Louis": the name in the same style as the Borrowers table.</summary>
+        private static string BorrowerText(Models.Borrower borrower)
+        {
+            return borrower.BorrowerCode + " - " + BorrowerManager.FormatNameForDisplay(borrower.FullName);
+        }
+
+        private static IList<Models.Borrower> ActiveBorrowers()
+        {
+            return WorkflowData.Borrowers.GetAll()
+                .Where(item => item.IsActive)
+                .OrderBy(item => BorrowerManager.FormatNameForDisplay(item.FullName))
+                .ToList();
+        }
+
+        /// <summary>Pop-up table of active borrowers (replaces the old drop-down).</summary>
+        private void PickBorrower()
+        {
+            IList<Models.Borrower> borrowers = ActiveBorrowers();
+
+            Models.Borrower chosen = SearchPicker.Pick(this, "Select Borrower", "Search by borrower ID or name:",
+                borrowers,
+                item => item.BorrowerCode + " " + BorrowerManager.FormatNameForDisplay(item.FullName),
+                string.Empty,
+                new SearchPicker.Column<Models.Borrower>("Borrower ID", 120, item => item.BorrowerCode),
+                new SearchPicker.Column<Models.Borrower>("Full name", 260, item => BorrowerManager.FormatNameForDisplay(item.FullName)));
+
+            if (chosen != null)
+                SetBorrower(new Option(chosen.BorrowerId, BorrowerText(chosen)));
+        }
+
         private void ResetDates()
         {
             dtpPickup.Value = DateTime.Today;
@@ -110,25 +176,69 @@ namespace EquipTrack
             return option == null || option.Id == 0 ? (int?)null : option.Id;
         }
 
+        private static string EquipmentText(EquipmentAvailability item)
+        {
+            return item.Equipment.AssetTag + " - " + item.Equipment.Name +
+                " (" + item.FreeUnits + " of " + item.Equipment.Quantity + " free)";
+        }
+
+        private Option EquipmentOption(EquipmentAvailability item)
+        {
+            return new Option(item.Equipment.EquipmentId, EquipmentText(item) +
+                (item.FreeUnits < (int)numQuantity.Value ? " - not available" : ""));
+        }
+
+        private void SetEquipment(Option equipment)
+        {
+            selectedEquipment = equipment;
+            string text = equipment == null ? string.Empty : equipment.Text;
+            if (equipmentSuggestions != null)
+                equipmentSuggestions.SetText(text);
+            else
+                txtEquipment.Text = text;
+        }
+
         private void RefreshEquipment()
         {
-            var previous = cmbEquipment.SelectedItem as Option;
-            List<Option> options = manager.Search(SelectedFilter(cmbCategory), SelectedFilter(cmbLocation),
-                    dtpPickup.Value.Date, dtpReturn.Value.Date, (int)numQuantity.Value, true, editingId)
-                // Free items first, so the default choice can be booked right away.
-                .OrderBy(item => item.FreeUnits < (int)numQuantity.Value)
-                .Select(item => new Option(item.Equipment.EquipmentId, item.Equipment.AssetTag + " - " + item.Equipment.Name +
-                    " (" + item.FreeUnits + " of " + item.Equipment.Quantity + " free)" +
-                    (item.FreeUnits < (int)numQuantity.Value ? " - not available" : "")))
+            int quantity = (int)numQuantity.Value;
+            equipmentResults = manager.Search(SelectedFilter(cmbCategory), SelectedFilter(cmbLocation),
+                    dtpPickup.Value.Date, dtpReturn.Value.Date, quantity, true, editingId)
+                // Free items first, so the ones that can be booked right away are at the top.
+                .OrderBy(item => item.FreeUnits < quantity)
                 .ToList();
-            // An empty list looks like a bug, so say why nothing is shown. Id 0 is never submitted.
-            if (options.Count == 0)
-                options.Add(new Option(0, NoEquipmentMessage()));
-            cmbEquipment.DisplayMember = "Text";
-            cmbEquipment.DataSource = options;
-            Option match = previous == null ? null : options.FirstOrDefault(item => item.Id == previous.Id);
-            if (match != null)
-                cmbEquipment.SelectedItem = match;
+
+            // Keep the current pick only while it is still in the results; refresh its free-unit count.
+            if (selectedEquipment != null)
+            {
+                EquipmentAvailability match = equipmentResults.FirstOrDefault(item => item.Equipment.EquipmentId == selectedEquipment.Id);
+                SetEquipment(match == null ? null : new Option(match.Equipment.EquipmentId, EquipmentText(match) +
+                    (match.FreeUnits < quantity ? " - not available" : "")));
+            }
+        }
+
+        /// <summary>Pop-up table of equipment for the chosen dates and quantity (replaces the old drop-down).</summary>
+        private void PickEquipment()
+        {
+            if (equipmentResults.Count == 0)
+            {
+                MessageBox.Show(this, NoEquipmentMessage(), "Select Equipment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            int quantity = (int)numQuantity.Value;
+            EquipmentAvailability chosen = SearchPicker.Pick(this, "Select Equipment",
+                "Search by asset tag or equipment name:",
+                equipmentResults,
+                item => item.Equipment.AssetTag + " " + item.Equipment.Name,
+                string.Empty,
+                new SearchPicker.Column<EquipmentAvailability>("Asset tag", 100, item => item.Equipment.AssetTag),
+                new SearchPicker.Column<EquipmentAvailability>("Equipment", 240, item => item.Equipment.Name),
+                new SearchPicker.Column<EquipmentAvailability>("Free units", 110, item => item.FreeUnits + " of " + item.Equipment.Quantity + " free"),
+                new SearchPicker.Column<EquipmentAvailability>("Availability", 110, item => item.FreeUnits < quantity ? "Not available" : "Available"));
+
+            if (chosen != null)
+                SetEquipment(new Option(chosen.Equipment.EquipmentId, EquipmentText(chosen) +
+                    (chosen.FreeUnits < quantity ? " - not available" : "")));
         }
 
         private string NoEquipmentMessage()
@@ -141,7 +251,7 @@ namespace EquipTrack
         private void LoadReservations()
         {
             int? selected = SelectedReservationId();
-            Dictionary<int, string> borrowers = WorkflowData.Borrowers.GetAll().ToDictionary(item => item.BorrowerId, item => item.FullName);
+            Dictionary<int, string> borrowers = WorkflowData.Borrowers.GetAll().ToDictionary(item => item.BorrowerId, item => BorrowerManager.FormatNameForDisplay(item.FullName));
             Dictionary<int, string> equipment = WorkflowData.Equipment.GetAll().ToDictionary(item => item.EquipmentId, item => item.Name);
             var ready = new HashSet<int>(manager.PromotableWaitlist().Select(item => item.ReservationId));
 
@@ -203,13 +313,13 @@ namespace EquipTrack
             lblTitle.Text = "Reservation Management";
             btnSubmit.Text = "Confirm Reservation";
             btnClear.Text = "Clear";
-            cmbBorrower.SelectedIndex = -1;
+            SetBorrower(null);
             cmbCategory.SelectedIndex = cmbLocation.SelectedIndex = 0;
             numQuantity.Value = 1;
             ResetDates();
             txtNotes.Clear();
+            SetEquipment(null);
             RefreshEquipment();
-            cmbEquipment.SelectedIndex = -1;
             UpdateActions();
         }
 
@@ -227,8 +337,11 @@ namespace EquipTrack
             numQuantity.Value = record.Quantity;
             txtNotes.Text = record.Notes;
             RefreshEquipment();
-            cmbBorrower.SelectedItem = cmbBorrower.Items.Cast<Option>().FirstOrDefault(item => item.Id == record.BorrowerId);
-            cmbEquipment.SelectedItem = cmbEquipment.Items.Cast<Option>().FirstOrDefault(item => item.Id == record.EquipmentId);
+            Models.Borrower editBorrower = WorkflowData.Borrowers.GetAll().FirstOrDefault(item => item.BorrowerId == record.BorrowerId);
+            SetBorrower(editBorrower == null ? null : new Option(editBorrower.BorrowerId, BorrowerText(editBorrower)));
+            EquipmentAvailability editEquipment = equipmentResults.FirstOrDefault(item => item.Equipment.EquipmentId == record.EquipmentId);
+            SetEquipment(editEquipment == null ? null : new Option(editEquipment.Equipment.EquipmentId, EquipmentText(editEquipment) +
+                (editEquipment.FreeUnits < record.Quantity ? " - not available" : "")));
             UpdateActions();
         }
 
@@ -241,8 +354,8 @@ namespace EquipTrack
 
         private void SubmitReservation(object sender, EventArgs e)
         {
-            var borrower = cmbBorrower.SelectedItem as Option;
-            var equipment = cmbEquipment.SelectedItem as Option;
+            var borrower = selectedBorrower;
+            var equipment = selectedEquipment;
             if (borrower == null || equipment == null || equipment.Id == 0)
             {
                 Warn("Select a borrower and equipment.", "Validation");

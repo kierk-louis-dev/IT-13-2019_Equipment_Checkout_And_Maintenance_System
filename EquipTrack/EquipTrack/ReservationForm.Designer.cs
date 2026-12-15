@@ -8,9 +8,11 @@ namespace EquipTrack
     {
         private Label lblTitle;
         private Label lblBorrower;
-        private ComboBox cmbBorrower;
+        private TextBox txtBorrower;
+        private Button btnPickBorrower;
         private Label lblEquipment;
-        private ComboBox cmbEquipment;
+        private TextBox txtEquipment;
+        private Button btnPickEquipment;
         private Label lblPickup;
         private DateTimePicker dtpPickup;
         private Label lblReturn;
@@ -59,9 +61,11 @@ namespace EquipTrack
             this.btnCancelReservation = new Button();
             this.lblTitle = new Label();
             this.lblBorrower = new Label();
-            this.cmbBorrower = new ComboBox();
+            this.txtBorrower = new TextBox();
+            this.btnPickBorrower = new Button();
             this.lblEquipment = new Label();
-            this.cmbEquipment = new ComboBox();
+            this.txtEquipment = new TextBox();
+            this.btnPickEquipment = new Button();
             this.lblPickup = new Label();
             this.dtpPickup = new DateTimePicker();
             this.lblReturn = new Label();
@@ -113,11 +117,18 @@ namespace EquipTrack
             this.lblBorrower.Name = "lblBorrower";
             this.lblBorrower.TabIndex = 1;
 
-            this.cmbBorrower.Location = new Point(20, 38);
-            this.cmbBorrower.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.cmbBorrower.Size = new Size(296, 23);
-            this.cmbBorrower.Name = "cmbBorrower";
-            this.cmbBorrower.TabIndex = 2;
+            this.txtBorrower.Location = new Point(20, 38);
+            this.txtBorrower.Size = new Size(262, 23);
+            this.txtBorrower.Name = "txtBorrower";
+            this.txtBorrower.AccessibleName = "Type to search borrowers by ID or name";
+            this.txtBorrower.TabIndex = 2;
+
+            this.btnPickBorrower.Location = new Point(286, 37);
+            this.btnPickBorrower.Size = new Size(30, 25);
+            this.btnPickBorrower.Text = "...";
+            this.btnPickBorrower.Name = "btnPickBorrower";
+            this.btnPickBorrower.TabIndex = 3;
+            this.btnPickBorrower.UseVisualStyleBackColor = true;
 
             this.lblEquipment.Location = new Point(340, 82);
             this.lblEquipment.AutoSize = true;
@@ -125,11 +136,18 @@ namespace EquipTrack
             this.lblEquipment.Name = "lblEquipment";
             this.lblEquipment.TabIndex = 3;
 
-            this.cmbEquipment.Location = new Point(340, 104);
-            this.cmbEquipment.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.cmbEquipment.Size = new Size(416, 23);
-            this.cmbEquipment.Name = "cmbEquipment";
-            this.cmbEquipment.TabIndex = 4;
+            this.txtEquipment.Location = new Point(340, 104);
+            this.txtEquipment.Size = new Size(382, 23);
+            this.txtEquipment.Name = "txtEquipment";
+            this.txtEquipment.AccessibleName = "Type to search equipment by asset tag or name";
+            this.txtEquipment.TabIndex = 4;
+
+            this.btnPickEquipment.Location = new Point(726, 103);
+            this.btnPickEquipment.Size = new Size(30, 25);
+            this.btnPickEquipment.Text = "...";
+            this.btnPickEquipment.Name = "btnPickEquipment";
+            this.btnPickEquipment.TabIndex = 4;
+            this.btnPickEquipment.UseVisualStyleBackColor = true;
 
             this.lblPickup.Location = new Point(20, 82);
             this.lblPickup.AutoSize = true;
@@ -372,9 +390,11 @@ namespace EquipTrack
             this.pnlRequest.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             this.Controls.Add(this.pnlRequest);
             this.pnlRequest.Controls.Add(this.lblBorrower);
-            this.pnlRequest.Controls.Add(this.cmbBorrower);
+            this.pnlRequest.Controls.Add(this.txtBorrower);
+            this.pnlRequest.Controls.Add(this.btnPickBorrower);
             this.pnlRequest.Controls.Add(this.lblEquipment);
-            this.pnlRequest.Controls.Add(this.cmbEquipment);
+            this.pnlRequest.Controls.Add(this.txtEquipment);
+            this.pnlRequest.Controls.Add(this.btnPickEquipment);
             this.pnlRequest.Controls.Add(this.lblPickup);
             this.pnlRequest.Controls.Add(this.dtpPickup);
             this.pnlRequest.Controls.Add(this.lblReturn);

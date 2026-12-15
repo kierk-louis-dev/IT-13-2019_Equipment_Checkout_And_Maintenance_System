@@ -250,7 +250,7 @@ namespace EquipTrack
             this.lblCode.Name = "lblCode";
             this.lblCode.Location = new System.Drawing.Point(20, 16);
             this.lblCode.Size = new System.Drawing.Size(180, 18);
-            this.lblCode.Text = "BORROWER ID (AUTO)";
+            this.lblCode.Text = "BORROWER ID";
             this.lblCode.Font = new System.Drawing.Font("Segoe UI", 7.5F, System.Drawing.FontStyle.Bold);
             this.lblCode.ForeColor = System.Drawing.ColorTranslator.FromHtml("#475569");
             this.pnlBorrowerDetails.Controls.Add(this.lblCode);
@@ -259,6 +259,7 @@ namespace EquipTrack
             this.txtCode.Location = new System.Drawing.Point(20, 38);
             this.txtCode.Size = new System.Drawing.Size(160, 23);
             this.txtCode.ReadOnly = true;
+            this.txtCode.Enabled = false;
             this.txtCode.TabStop = false;
             this.txtCode.BackColor = System.Drawing.ColorTranslator.FromHtml("#F1F3F8");
             this.txtCode.MaxLength = 30;
