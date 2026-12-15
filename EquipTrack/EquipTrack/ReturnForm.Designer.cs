@@ -37,7 +37,8 @@ namespace EquipTrack
         private System.Windows.Forms.DataGridViewComboBoxColumn colBack;
         private System.Windows.Forms.DataGridViewCheckBoxColumn colMissing;
         private System.Windows.Forms.DataGridViewComboBoxColumn colStatus;
-        private System.Windows.Forms.ComboBox cmbActive;
+        private System.Windows.Forms.TextBox txtActive;
+        private System.Windows.Forms.Button btnPickActive;
         private System.Windows.Forms.Button btnOverdue;
         private System.Windows.Forms.Button btnReview;
         private System.Windows.Forms.Label lblAccessories;
@@ -95,7 +96,8 @@ namespace EquipTrack
             this.colBack = new System.Windows.Forms.DataGridViewComboBoxColumn();
             this.colMissing = new System.Windows.Forms.DataGridViewCheckBoxColumn();
             this.colStatus = new System.Windows.Forms.DataGridViewComboBoxColumn();
-            this.cmbActive = new System.Windows.Forms.ComboBox();
+            this.txtActive = new System.Windows.Forms.TextBox();
+            this.btnPickActive = new System.Windows.Forms.Button();
             this.btnOverdue = new System.Windows.Forms.Button();
             this.btnReview = new System.Windows.Forms.Button();
             this.lblAccessories = new System.Windows.Forms.Label();
@@ -546,13 +548,19 @@ namespace EquipTrack
             this.lblPenalty.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.pnlIssue.Controls.Add(this.lblPenalty);
 
-            this.cmbActive.Location = new System.Drawing.Point(14, 30);
-            this.cmbActive.Size = new System.Drawing.Size(650, 23);
-            this.cmbActive.Name = "cmbActive";
-            this.cmbActive.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDown;
-            this.cmbActive.DropDownWidth = 820;
-            this.cmbActive.AccessibleName = "Search active checkouts";
-            this.pnlActive.Controls.Add(this.cmbActive);
+            this.txtActive.Location = new System.Drawing.Point(14, 30);
+            this.txtActive.Size = new System.Drawing.Size(614, 23);
+            this.txtActive.Name = "txtActive";
+            this.txtActive.AccessibleName = "Type to search active checkouts";
+            this.pnlActive.Controls.Add(this.txtActive);
+
+            this.btnPickActive.Location = new System.Drawing.Point(634, 29);
+            this.btnPickActive.Size = new System.Drawing.Size(30, 25);
+            this.btnPickActive.Text = "...";
+            this.btnPickActive.Name = "btnPickActive";
+            this.btnPickActive.AccessibleName = "Open checkout table";
+            this.btnPickActive.UseVisualStyleBackColor = true;
+            this.pnlActive.Controls.Add(this.btnPickActive);
 
             this.btnOverdue.Location = new System.Drawing.Point(998, 20);
             this.btnOverdue.Size = new System.Drawing.Size(120, 34);

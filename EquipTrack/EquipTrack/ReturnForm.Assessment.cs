@@ -41,7 +41,7 @@ namespace EquipTrack
             outstanding.Columns[2].FillWeight = 230;
             void Assess(int index)
             {
-                if (index >= 0) cmbActive.SelectedItem = outstanding.Rows[index].Tag;
+                if (index >= 0 && outstanding.Rows[index].Tag is CheckoutOption chosen) SelectCheckout(chosen);
             }
             outstanding.CellContentClick += (s, e) => { if (e.ColumnIndex == 4) Assess(e.RowIndex); };
             outstanding.CellDoubleClick += (s, e) => Assess(e.RowIndex);
@@ -71,7 +71,6 @@ namespace EquipTrack
             pickupCount.Text = outstanding.Rows.Count == 0 ? "No outstanding checkouts match." :
                 $"Outstanding checkouts ({outstanding.Rows.Count})     Select Assess to inspect the returned items.";
         }
-        private bool filtering;
 
         private static Button ActionButton(string name, string text, int x, int y, int width)
         {
@@ -118,24 +117,91 @@ namespace EquipTrack
                 syncing = false;
                 UpdateSummary();
             };
-            cmbActive.TextUpdate += FilterCheckouts;
-            cmbActive.SelectedIndexChanged += (s, e) =>
+            activeSuggestions = new TypeaheadBox<CheckoutOption>(txtActive,
+                () => options ?? new CheckoutOption[0],
+                SuggestionText,
+                o => o.Text,
+                SelectCheckout,
+                () =>
+                {
+                    // Typed text that was not picked from the suggestions: the table below stays filtered,
+                    // but a finished selection keeps its own label.
+                    if (selectedCheckout != null)
+                    {
+                        var current = options.FirstOrDefault(o => o.Checkout.CheckoutId == selectedCheckout.CheckoutId);
+                        if (current != null) SetActiveText(SelectedText(current));
+                    }
+                });
+            txtActive.TextChanged += FilterCheckouts;
+            btnPickActive.Click += (s, e) => PickCheckout();
+            txtActive.KeyDown += (s, e) =>
             {
-                if (!filtering && cmbActive.SelectedItem is CheckoutOption option)
-                    ShowCheckout(option.Checkout);
-            };
-            cmbActive.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode != Keys.Enter) return;
+                if (e.Handled || e.KeyCode != Keys.Enter) return;
                 e.SuppressKeyPress = true;
-                var match = cmbActive.SelectedItem as CheckoutOption ??
-                    options.FirstOrDefault(o => o.Checkout.CheckoutId.ToString() == cmbActive.Text.Trim().TrimStart('#'));
-                if (match == null && cmbActive.Items.Count == 1) match = (CheckoutOption)cmbActive.Items[0];
-                if (match == null) return;
-                cmbActive.DroppedDown = false;
-                cmbActive.SelectedItem = match;
-                ShowCheckout(match.Checkout);
+                string typed = txtActive.Text.Trim().TrimStart('#');
+                var match = options.FirstOrDefault(o => o.Checkout.CheckoutId.ToString() == typed);
+                if (match == null)
+                {
+                    var found = MatchingCheckouts();
+                    if (found.Length == 1) match = found[0];
+                }
+                if (match != null) SelectCheckout(match);
             };
+        }
+
+        private TypeaheadBox<CheckoutOption> activeSuggestions;
+        private bool settingActiveText;
+
+        private static string SelectedText(CheckoutOption o) => $"#{o.Checkout.CheckoutId}   {o.Person}";
+
+        // Suggestions show only the checkout ID and borrower; the search still covers equipment and asset tags.
+        private static string SuggestionText(CheckoutOption o) => SelectedText(o);
+
+        // Sets the box text without treating it as the user typing (which would clear the assessment).
+        private void SetActiveText(string text)
+        {
+            settingActiveText = true;
+            try
+            {
+                if (activeSuggestions != null) activeSuggestions.SetText(text);
+                else txtActive.Text = text;
+            }
+            finally { settingActiveText = false; }
+        }
+
+        private void SelectCheckout(CheckoutOption option)
+        {
+            if (option == null) return;
+            SetActiveText(SelectedText(option));
+            ShowCheckout(option.Checkout);
+        }
+
+        // Pop-up table of active checkouts: type to filter, double-click or Enter to pick.
+        private void PickCheckout()
+        {
+            if (options == null || options.Length == 0)
+            {
+                MessageBox.Show(this, "There are no active checkouts.", "Select Checkout",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var chosen = SearchPicker.Pick(this, "Select Checkout",
+                "Search by checkout ID, borrower, equipment or asset tag:",
+                options.OrderBy(o => o.Checkout.DueDate).ToList(),
+                o => o.Text,
+                txtActive.Text.Trim().TrimStart('#'),
+                new SearchPicker.Column<CheckoutOption>("Checkout", 75, o => "#" + o.Checkout.CheckoutId),
+                new SearchPicker.Column<CheckoutOption>("Borrower", 190, o => o.Person),
+                new SearchPicker.Column<CheckoutOption>("Equipment", 300, o => o.Assets),
+                new SearchPicker.Column<CheckoutOption>("Due date", 120, o => o.Checkout.DueDate.ToString("MMM d, yyyy")));
+            if (chosen != null) SelectCheckout(chosen);
+        }
+
+        private CheckoutOption[] MatchingCheckouts()
+        {
+            var words = txtActive.Text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            return (options ?? new CheckoutOption[0]).Where(o => words.All(word =>
+                o.Text.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
         }
 
         private void LoadOptions()
@@ -152,34 +218,18 @@ namespace EquipTrack
                 return new CheckoutOption(c, $"#{c.CheckoutId}   {person}   |   {items}   |   Due {c.DueDate:MMM d, yyyy}")
                     { Person = person, Assets = items };
             }).ToArray();
-            cmbActive.Items.Clear();
-            cmbActive.Items.AddRange(options);
             ListOutstanding(options);
-            cmbActive.Text = string.Empty;
+            SetActiveText(string.Empty);
             if (options.Length == 0) lblActiveInfo.Text = "No active checkouts.";
         }
 
+        // Typing narrows the outstanding-checkouts table and clears any assessment in progress.
         private void FilterCheckouts(object sender, EventArgs e)
         {
-            string query = cmbActive.Text;
-            int caret = cmbActive.SelectionStart;
+            if (settingActiveText) return;
             if (selectedCheckout != null) ClearAssessment();
-            var words = query.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
-            var matches = options.Where(o => words.All(word =>
-                o.Text.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
+            var matches = MatchingCheckouts();
             ListOutstanding(matches);
-            filtering = true;
-            try
-            {
-                // Close the list while it still has items (see CheckoutForm.FilterOptions).
-                cmbActive.DroppedDown = false;
-                cmbActive.Items.Clear();
-                cmbActive.Items.AddRange(matches);
-                if (matches.Length > 0) cmbActive.DroppedDown = true;
-                cmbActive.Text = query;
-                cmbActive.Select(caret, 0);
-            }
-            finally { filtering = false; }
             lblActiveInfo.Text = matches.Length == 0 ? "No matching checkouts." : "Select a checkout to assess.";
         }
 

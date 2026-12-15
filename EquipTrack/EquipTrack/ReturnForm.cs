@@ -93,12 +93,11 @@ namespace EquipTrack
 
         internal bool LoadCheckout(int checkoutId)
         {
-            var option = cmbActive.Items.Cast<CheckoutOption>()
+            var option = (options ?? new CheckoutOption[0])
                 .FirstOrDefault(item => item.Checkout.CheckoutId == checkoutId);
             if (option == null) return false;
             sourceCheckoutId = checkoutId;
-            cmbActive.SelectedItem = option;
-            ShowCheckout(option.Checkout);
+            SelectCheckout(option);
             return true;
         }
 

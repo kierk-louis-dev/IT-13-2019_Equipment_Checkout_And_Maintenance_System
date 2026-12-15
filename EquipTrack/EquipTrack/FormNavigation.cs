@@ -161,7 +161,7 @@ namespace EquipTrack
                     input.SelectAll();
                     return;
                 }
-                var active = controls.OfType<ComboBox>().FirstOrDefault(c => c.Name == "cmbActive" && c.Visible);
+                var active = controls.OfType<TextBox>().FirstOrDefault(c => c.Name == "txtActive" && c.Visible && c.Enabled);
                 if (active != null)
                 {
                     e.SuppressKeyPress = true;
