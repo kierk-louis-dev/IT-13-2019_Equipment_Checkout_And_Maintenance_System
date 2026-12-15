@@ -7,6 +7,7 @@ namespace EquipTrack.Services
 {
     public sealed class CheckoutLine
     {
+        public int[] UnitNumbers { get; set; }
         public int EquipmentId { get; set; }
         public int Quantity { get; set; } = 1;
         public EquipmentCondition Condition { get; set; } = EquipmentCondition.Good;
@@ -129,6 +130,13 @@ namespace EquipTrack.Services
                 if (!ValidateItem(WorkflowData.Equipment.GetById(line.EquipmentId), line.Quantity, checkoutDate, dueDate,
                     reservationId ?? 0, out error))
                     return false;
+                var free = UnitTracking.Available(line.EquipmentId, dueDate).Select(u => u.Number).ToArray();
+                if (free.Length < line.Quantity || (line.UnitNumbers != null &&
+                    !UnitTracking.Valid(line.UnitNumbers, line.Quantity, free)))
+                {
+                    error = "The chosen units are unavailable. Review the physical IDs and due date.";
+                    return false;
+                }
             }
             return true;
         }
@@ -178,6 +186,8 @@ namespace EquipTrack.Services
                 {
                     EquipmentId = line.EquipmentId,
                     Quantity = line.Quantity,
+                    UnitNumbers = line.UnitNumbers?.ToArray() ?? UnitTracking.Available(line.EquipmentId, dueDate)
+                        .Take(line.Quantity).Select(u => u.Number).ToArray(),
                     ConditionAtCheckout = line.Condition
                 });
             WorkflowData.Checkouts.Add(checkout);

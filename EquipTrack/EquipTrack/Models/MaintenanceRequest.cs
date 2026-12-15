@@ -5,6 +5,8 @@ namespace EquipTrack.Models
     public sealed class MaintenanceRequest
     {
         public int MaintenanceRequestId { get; set; }
+        public int[] UnitNumbers { get; set; } = Array.Empty<int>();
+        public bool BlocksFromSchedule { get; set; }
         // Null means the order covers the whole asset.
         public int? AffectedUnits { get; set; }
         public int EquipmentId { get; set; }

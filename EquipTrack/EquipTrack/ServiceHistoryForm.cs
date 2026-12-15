@@ -15,6 +15,7 @@ namespace EquipTrack
         public ServiceHistoryForm()
         {
             InitializeComponent();
+            if (!FormNavigation.IsDesignTime(this)) FormNavigation.EnableFind(this);
         }
 
         public ServiceHistoryForm(int? equipmentId) : this()
@@ -50,7 +51,7 @@ namespace EquipTrack
 
             dgvOrders.Rows.Clear();
             foreach (MaintenanceRequest request in manager.GetAll().Where(item => item.EquipmentId == id))
-                dgvOrders.Rows.Add(request.MaintenanceRequestId, request.ReportedAt.ToShortDateString(), request.IssueDescription,
+                dgvOrders.Rows.Add(request.MaintenanceRequestId, request.ReportedAt.ToShortDateString(), UnitTracking.Labels(equipment[cmbEquipment.SelectedIndex].AssetTag, request.UnitNumbers) + " • " + request.IssueDescription,
                     ReportManager.SpaceOut(request.Status.ToString()), request.ScheduledDate?.ToShortDateString() ?? "-", request.AssignedTechnician);
 
             IList<MaintenanceRecord> records = manager.RecordsFor(id);

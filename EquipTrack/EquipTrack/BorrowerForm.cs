@@ -11,6 +11,8 @@ namespace EquipTrack
     {
         private readonly BorrowerManager manager = new BorrowerManager();
         private int? selectedBorrowerId;
+        private readonly TextBox search = new TextBox { Name = "txtSearch", PlaceholderText = "Find borrower by ID, name, department or contact" };
+        private readonly Label matches = new Label { TextAlign = System.Drawing.ContentAlignment.MiddleRight };
 
         public BorrowerForm()
         {
@@ -30,6 +32,10 @@ namespace EquipTrack
             btnClear.Click += (sender, e) => ClearInputs();
             btnSuspend.Click += (sender, e) => ChangeEligibility(false);
             btnReinstate.Click += (sender, e) => ChangeEligibility(true);
+            search.SetBounds(748, 27, 370, 26);
+            matches.SetBounds(1120, 26, 134, 26);
+            Controls.AddRange(new Control[] { search, matches });
+            search.TextChanged += (s, e) => FilterBorrowers();
             grid.CellClick += SelectBorrower;
             LoadBorrowers();
             ClearInputs();
@@ -48,6 +54,21 @@ namespace EquipTrack
                     borrower.ContactNumber, limit, standing);
                 grid.Rows[index].Tag = borrower.BorrowerId;
             }
+            FilterBorrowers();
+        }
+
+        private void FilterBorrowers()
+        {
+            var words = search.Text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            grid.CurrentCell = null;
+            int visible = 0;
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                string text = string.Join(" ", row.Cells.Cast<DataGridViewCell>().Select(cell => cell.Value));
+                row.Visible = words.All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (row.Visible) visible++;
+            }
+            matches.Text = visible == 0 ? "No matches" : $"{visible} of {grid.Rows.Count} borrowers";
         }
 
         private void SelectBorrower(object sender, DataGridViewCellEventArgs e)

@@ -27,6 +27,7 @@ namespace EquipTrack.Services
             {
                 if (record.Items.Count > 0 && !record.Items.Any(a => a.EquipmentId == item.EquipmentId)) continue;
                 var asset = WorkflowData.Equipment.GetById(item.EquipmentId);
+                var labels = asset == null ? null : UnitTracking.UnitLabels(asset);
                 foreach (var assessment in record.Items.Where(a => a.EquipmentId == item.EquipmentId).DefaultIfEmpty())
                 {
                 int unit = assessment?.UnitNumber ?? 0;
@@ -36,6 +37,10 @@ namespace EquipTrack.Services
                     : assessment.Missing ? "Missing" : assessment.ConditionAtReturn.ToString();
                 string prefix = unit == 0 ? item.Quantity + " x" : "Unit " + unit + " of " + item.Quantity;
                 text.Add($"{prefix} {asset?.AssetTag}  {asset?.Name}    {item.ConditionAtCheckout} → {condition}");
+                var numbers = item.StockNumbers(unit);
+                if (numbers.Length == 0) text.Add("    Unit ID not recorded");
+                foreach (int n in numbers)
+                    text.Add("    " + (labels != null && labels.TryGetValue(n, out var label) ? label : $"{asset?.AssetTag}-{n:D3}"));
                 if (line == null) continue;
                 text.Add("    Assessment: " + (line.NewStatus == EquipmentStatus.UnderMaintenance
                     ? "Under Maintenance" : line.NewStatus.ToString()));

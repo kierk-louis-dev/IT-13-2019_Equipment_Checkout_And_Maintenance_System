@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using EquipTrack.Models;
 using EquipTrack.Repositories;
@@ -203,6 +204,7 @@ namespace EquipTrack.Services
                 WarrantyExpiry = Day(165), Status = status, Condition = condition, Quantity = quantity
             };
             RepositoryFactory.Equipment.Add(item);
+            UnitStock.Initialize(item);
             return item.EquipmentId;
         }
 
@@ -248,6 +250,7 @@ namespace EquipTrack.Services
             };
             foreach (var line in lines)
             {
+                line.Key.UnitNumbers = Enumerable.Range(1, line.Key.Quantity).ToArray();
                 line.Key.ConditionAtCheckout = condition;
                 checkout.Items.Add(line.Key);
             }
@@ -303,6 +306,9 @@ namespace EquipTrack.Services
                 AssignedTechnician = technician, Vendor = vendor, Cost = cost, WorkPerformed = performed,
                 EquipmentStatusBeforeMaintenance = before
             };
+            request.UnitNumbers = UnitStock.Active(equipmentId).Select(u => u.Number).ToArray();
+            request.AffectedUnits = request.UnitNumbers.Length;
+            request.BlocksFromSchedule = status == MaintenanceStatus.Scheduled;
             RepositoryFactory.Maintenance.Add(request);
             History(equipmentId, "Work order", "", status.ToString(), issue, null, reported);
 

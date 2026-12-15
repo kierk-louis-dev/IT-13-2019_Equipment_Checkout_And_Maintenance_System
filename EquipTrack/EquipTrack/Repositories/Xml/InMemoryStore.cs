@@ -20,6 +20,7 @@ namespace EquipTrack.Repositories
         public static List<EquipmentCategory> Categories => data.Categories;
         public static List<Location> Locations => data.Locations;
         public static List<Department> Departments => data.Departments;
+        public static List<Acquisition> Acquisitions => data.Acquisitions;
         public static List<Equipment> Equipment => data.Equipment;
         public static List<Borrower> Borrowers => data.Borrowers;
         public static List<Reservation> Reservations => data.Reservations;
@@ -145,6 +146,58 @@ namespace EquipTrack.Repositories
                     }
                     item.LocationId = location.LocationId;
                 }
+            }
+
+            foreach (var item in store.Equipment)
+            {
+                var batches = store.Acquisitions.Where(b => b.EquipmentId == item.EquipmentId).ToList();
+                if (batches.Count == 0)
+                {
+                    var opening = AcquisitionManager.Opening(item);
+                    opening.AcquisitionId = store.Acquisitions.Select(b => b.AcquisitionId).DefaultIfEmpty().Max() + 1;
+                    store.Acquisitions.Add(opening);
+                    batches.Add(opening);
+                }
+                foreach (var b in batches)
+                {
+                    if (b.States == null || b.States.Length != b.Quantity)
+                        b.States = Enumerable.Repeat("Active", b.Quantity).ToArray();
+                    if (item.Status == EquipmentStatus.Lost || item.Status == EquipmentStatus.Retired)
+                        for (int i = 0; i < b.Quantity; i++)
+                            if (b.States[i] == "Active") b.States[i] = item.Status.ToString();
+                }
+                item.Quantity = batches.Sum(b => b.States.Count(x => x == "Active"));
+            }
+
+            foreach (var item in store.Equipment)
+            {
+                var ids = store.Acquisitions.Where(b => b.EquipmentId == item.EquipmentId)
+                    .SelectMany(b => Enumerable.Range(b.FirstUnit, b.Quantity)).ToArray();
+                if (ids.Length != 1 || item.Quantity != 1) continue;
+                var loans = store.Checkouts.Where(c => !c.ActualReturnDate.HasValue).SelectMany(c => c.Items)
+                    .Where(i => i.EquipmentId == item.EquipmentId).ToArray();
+                if (loans.Length == 1 && loans[0].Quantity == 1 && loans[0].UnitNumbers.Length == 0)
+                    loans[0].UnitNumbers = ids;
+                foreach (var order in store.MaintenanceRequests.Where(o => o.EquipmentId == item.EquipmentId &&
+                    MaintenanceManager.IsOpen(o.Status) && o.UnitNumbers.Length == 0))
+                {
+                    order.UnitNumbers = ids;
+                    order.BlocksFromSchedule = !order.AffectedUnits.HasValue && order.Status == MaintenanceStatus.Scheduled;
+                    order.AffectedUnits = 1;
+                }
+            }
+
+            int nextHistoryId = store.History.Select(h => h.EquipmentHistoryId).DefaultIfEmpty().Max();
+            foreach (var item in store.Equipment)
+            {
+                if (store.History.Any(h => h.EquipmentId == item.EquipmentId &&
+                    (h.ChangeType == "Inventory snapshot" || h.ChangeType == "Acquisition"))) continue;
+                var room = store.Locations.FirstOrDefault(l => l.LocationId == item.LocationId);
+                store.History.Add(new EquipmentHistory {
+                    EquipmentHistoryId = ++nextHistoryId, EquipmentId = item.EquipmentId,
+                    ChangeType = "Inventory snapshot", Reason = "Existing stock recorded during inventory setup.",
+                    NewValue = $"{item.Quantity} unit(s) at {room?.Name ?? item.StorageLocation} / {item.Condition} / {item.Status}"
+                });
             }
 
             if (!store.DepartmentsSeeded)

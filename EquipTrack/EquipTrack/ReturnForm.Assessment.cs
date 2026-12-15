@@ -10,9 +10,67 @@ namespace EquipTrack
 {
     public partial class ReturnForm
     {
-        private readonly Button btnMarkAll = ActionButton("btnMarkAll", "Mark All as Returned", 456, 230, 210);
+        private readonly Button btnMarkAll = ActionButton("btnMarkAll", "Mark unchecked accessories returned", 386, 230, 280);
         private readonly Button btnClear = ActionButton("btnClear", "Clear Form", 958, 706, 140);
+        private readonly Panel picker = new Panel { BackColor = Color.White, Bounds = new Rectangle(0, 0, 678, 482) };
+        private readonly DataGridView outstanding = new DataGridView();
+        private readonly Label pickupCount = new Label { Bounds = new Rectangle(14, 12, 640, 23) };
         private CheckoutOption[] options;
+
+        private void ShowPicker(bool choosing)
+        {
+            foreach (Control child in pnlChecklist.Controls)
+                child.Visible = child == picker ? choosing : !choosing;
+            pnlIssue.Enabled = pnlReturnDate.Enabled = !choosing;
+        }
+
+        private void InitializePicker()
+        {
+            Dialogs.StyleGrid(outstanding);
+            outstanding.Name = "dgvOutstanding";
+            outstanding.SetBounds(14, 40, 650, 425);
+            outstanding.AccessibleName = "Outstanding checkouts";
+            outstanding.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            outstanding.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            outstanding.Columns.Add("Loan", "Checkout");
+            outstanding.Columns.Add("Person", "Borrower");
+            outstanding.Columns.Add("Assets", "Equipment");
+            outstanding.Columns.Add("Due", "Due date");
+            outstanding.Columns.Add(new DataGridViewButtonColumn { HeaderText = "Action", Text = "Assess", UseColumnTextForButtonValue = true });
+            outstanding.Columns[1].FillWeight = 180;
+            outstanding.Columns[2].FillWeight = 230;
+            void Assess(int index)
+            {
+                if (index >= 0) cmbActive.SelectedItem = outstanding.Rows[index].Tag;
+            }
+            outstanding.CellContentClick += (s, e) => { if (e.ColumnIndex == 4) Assess(e.RowIndex); };
+            outstanding.CellDoubleClick += (s, e) => Assess(e.RowIndex);
+            outstanding.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                Assess(outstanding.CurrentCell?.RowIndex ?? -1);
+            };
+            picker.Controls.AddRange(new Control[] { pickupCount, outstanding });
+            pnlChecklist.Controls.Add(picker);
+            picker.BringToFront();
+        }
+
+        private void ListOutstanding(IEnumerable<CheckoutOption> matches)
+        {
+            outstanding.Rows.Clear();
+            foreach (var option in matches.OrderBy(o => o.Checkout.DueDate))
+            {
+                var loan = option.Checkout;
+                bool late = loan.DueDate.Date < DateTime.Today;
+                int i = outstanding.Rows.Add("#" + loan.CheckoutId, option.Person, option.Assets,
+                    loan.DueDate.ToString("MMM d, yyyy") + (late ? " • Overdue" : ""));
+                outstanding.Rows[i].Tag = option;
+                if (late) outstanding.Rows[i].Cells[3].Style.ForeColor = Color.Firebrick;
+            }
+            pickupCount.Text = outstanding.Rows.Count == 0 ? "No outstanding checkouts match." :
+                $"Outstanding checkouts ({outstanding.Rows.Count})     Select Assess to inspect the returned items.";
+        }
         private bool filtering;
 
         private static Button ActionButton(string name, string text, int x, int y, int width)
@@ -35,6 +93,14 @@ namespace EquipTrack
         {
             pnlChecklist.Controls.Add(btnMarkAll);
             Controls.Add(btnClear);
+            InitializePicker();
+            lblCL.Width = 650;
+            lblCL.Text = "Inspect each unit. Use Still out for a later return, or Missing for a lost unit.";
+            txtAccessory.PlaceholderText = "Accessory or component name";
+            txtIssueNotes.PlaceholderText = "Describe any damage or missing parts";
+            dgvChecklist.Columns["StillOut"].ToolTipText = "Leave this unit on the active loan.";
+            colMissing.ToolTipText = "Record this unit as lost.";
+            colStatus.ToolTipText = "Calculated from the inspection. Review when accessories are missing.";
             dgvChecklist.AutoSizeRowsMode = dgvAccessories.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             colItem.DefaultCellStyle.WrapMode = colAccItem.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
             colStatus.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
@@ -80,12 +146,15 @@ namespace EquipTrack
             {
                 people.TryGetValue(c.BorrowerId, out var b);
                 var labels = c.Items.Select(i => assets.TryGetValue(i.EquipmentId, out var a)
-                    ? a.AssetTag + " " + a.Name : "#" + i.EquipmentId);
-                return new CheckoutOption(c, $"#{c.CheckoutId}   {b?.BorrowerCode}   {b?.FullName}   |   " +
-                    string.Join(", ", labels) + $"   |   Due {c.DueDate:MMM d, yyyy}");
+                    ? UnitTracking.Labels(a.AssetTag, i.StockNumbers()) + " " + a.Name : "#" + i.EquipmentId);
+                string person = $"{b?.BorrowerCode}   {b?.FullName}";
+                string items = string.Join(", ", labels);
+                return new CheckoutOption(c, $"#{c.CheckoutId}   {person}   |   {items}   |   Due {c.DueDate:MMM d, yyyy}")
+                    { Person = person, Assets = items };
             }).ToArray();
             cmbActive.Items.Clear();
             cmbActive.Items.AddRange(options);
+            ListOutstanding(options);
             cmbActive.Text = string.Empty;
             if (options.Length == 0) lblActiveInfo.Text = "No active checkouts.";
         }
@@ -98,11 +167,12 @@ namespace EquipTrack
             var words = query.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
             var matches = options.Where(o => words.All(word =>
                 o.Text.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
+            ListOutstanding(matches);
             filtering = true;
             try
             {
                 // Close the list while it still has items (see CheckoutForm.FilterOptions).
-                if (matches.Length == 0) cmbActive.DroppedDown = false;
+                cmbActive.DroppedDown = false;
                 cmbActive.Items.Clear();
                 cmbActive.Items.AddRange(matches);
                 if (matches.Length > 0) cmbActive.DroppedDown = true;
@@ -202,6 +272,7 @@ namespace EquipTrack
             }
             finally { syncing = false; }
             btnMarkAll.Enabled = uncheckedParts;
+            btnRecordReturn.Enabled = units > 0 && !uncheckedParts;
             var date = dtpReturnDate.Value.Date;
             int late = (date - selectedCheckout.DueDate.Date).Days;
             decimal penalty = manager.Penalty(selectedCheckout, date, out int chargeable);
@@ -216,7 +287,7 @@ namespace EquipTrack
                 lblPenalty.Text = "Partial return. Penalty assessed at final return.";
                 details.Add("Check shared accessories when the last unit of that item comes back.");
             }
-            txtDifferences.Text = $"Equipment returned   {returned}/{units}     Damaged   {damaged}\r\n" +
+            txtDifferences.Text = $"Returned   {returned}     Damaged   {damaged}\r\nLost   {units - returned}     Still on loan   {dgvChecklist.Rows.Count - units}\r\n" +
                 $"Accessories returned   {received}/{issued}     Missing   {missingParts}\r\n" +
                 $"Unchecked accessories   {issued - received - missingParts}\r\nOverdue days   {Math.Max(0, late)}\r\n\r\n" +
                 string.Join(Environment.NewLine, details);
@@ -230,7 +301,8 @@ namespace EquipTrack
             foreach (var line in lines)
             {
                 var item = assets[line.EquipmentId];
-                summary.Add($"Unit {line.UnitNumber}  {item?.AssetTag}  {item?.Name}   —   " +
+                var issued = selectedCheckout.Items.Single(i => i.EquipmentId == line.EquipmentId);
+                summary.Add($"{UnitTracking.Labels(item?.AssetTag, issued.StockNumbers(line.UnitNumber))}  {item?.Name}   —   " +
                     (line.StillOut ? "Still on loan" : line.NewStatus == EquipmentStatus.UnderMaintenance ? "Under Maintenance" : line.NewStatus.ToString()));
             }
             if (txtIssueNotes.TextLength > 0) summary.Add("Notes: " + txtIssueNotes.Text);

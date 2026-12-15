@@ -69,7 +69,7 @@ namespace EquipTrack
             txtResolution.ReadOnly = numCharge.ReadOnly = !btnResolve.Enabled;
             numCharge.Enabled = btnResolve.Enabled;
 
-            ReturnRecord record = report == null ? null : WorkflowData.Returns.GetAll()
+            ReturnRecord record = report?.CheckoutId == null ? null : WorkflowData.Returns.GetAll()
                 .Where(item => item.CheckoutId == report.CheckoutId && (item.Items.Count == 0 || item.Items.Any(a => a.EquipmentId == report.EquipmentId)))
                 .OrderBy(item => Math.Abs((item.ReturnedAt - report.ReportedAt).TotalSeconds)).FirstOrDefault();
             SetPhoto(record?.PhotoPath);

@@ -135,7 +135,7 @@ namespace EquipTrack
                         : assessment.Missing ? "Missing" : assessment.ConditionAtReturn.ToString();
                     string label = equipment.TryGetValue(item.EquipmentId, out var asset)
                         ? asset.AssetTag + " - " + asset.Name : "Equipment #" + item.EquipmentId;
-                    if (numbered) label += " (unit " + assessment.UnitNumber + ")";
+                    label += " • " + UnitTracking.Labels(asset?.AssetTag, item.StockNumbers(assessment?.UnitNumber ?? 0));
                     int index = historyGrid.Rows.Add(record.CheckoutId, borrower?.BorrowerCode ?? "#" + checkout.BorrowerId,
                         borrower?.FullName ?? "Unknown", label, numbered ? 1 : item.Quantity, record.ReturnedAt, condition,
                         record.ReturnedAt.Date > checkout.DueDate.Date ? "Overdue" : "On time",

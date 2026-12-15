@@ -37,10 +37,6 @@ namespace EquipTrack
             dtpPickup.ValueChanged += (sender, args) => RefreshEquipment();
             dtpReturn.ValueChanged += (sender, args) => RefreshEquipment();
             numQuantity.ValueChanged += (sender, args) => RefreshEquipment();
-            var review = new Button { Name = "btnRequestReview", Text = "Submit for review", Left = 465,
-                Top = 148, Width = 180, Height = 30 };
-            pnlRequest.Controls.Add(review);
-            review.Click += SubmitReservation;
             btnSubmit.Click += SubmitReservation;
             btnClear.Click += (sender, args) => ResetEditor();
             btnEdit.Click += (sender, args) =>
@@ -205,7 +201,6 @@ namespace EquipTrack
         {
             editingId = 0;
             lblTitle.Text = "Reservation Management";
-            pnlRequest.Controls["btnRequestReview"].Enabled = true;
             btnSubmit.Text = "Confirm Reservation";
             btnClear.Text = "Clear";
             cmbBorrower.SelectedIndex = -1;
@@ -224,7 +219,6 @@ namespace EquipTrack
             if (record == null || record.Status != ReservationStatus.Confirmed) return;
             editingId = record.ReservationId;
             lblTitle.Text = "Edit Reservation #" + editingId;
-            pnlRequest.Controls["btnRequestReview"].Enabled = false;
             btnSubmit.Text = "Save Changes";
             btnClear.Text = "Discard";
             cmbCategory.SelectedIndex = cmbLocation.SelectedIndex = 0;
@@ -268,9 +262,8 @@ namespace EquipTrack
 
             bool canWaitlist;
             string error;
-            bool pending = editingId == 0 && sender != btnSubmit;
-            bool saved = manager.Save(reservation, false, out canWaitlist, out error, pending);
-            string success = pending ? "Request pending staff approval." : editingId == 0 ? "Reservation confirmed." : "Reservation updated.";
+            bool saved = manager.Save(reservation, false, out canWaitlist, out error);
+            string success = editingId == 0 ? "Reservation confirmed." : "Reservation updated.";
             if (!saved && canWaitlist)
             {
                 if (MessageBox.Show(error + Environment.NewLine + Environment.NewLine + "Add this request to the waitlist instead?",

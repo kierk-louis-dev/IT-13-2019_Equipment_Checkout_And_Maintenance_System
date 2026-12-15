@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using EquipTrack.Models;
 using Microsoft.Data.SqlClient;
 
@@ -7,7 +9,7 @@ namespace EquipTrack.Repositories
     public sealed class SqlMaintenanceRepository : SqlRepository<MaintenanceRequest>, IMaintenanceRepository
     {
         protected override string SelectSql =>
-            "SELECT MaintenanceRequestId, EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, AffectedUnits, Vendor " +
+            "SELECT MaintenanceRequestId, EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, AffectedUnits, BlocksFromSchedule, Vendor " +
             "FROM dbo.MaintenanceRequest";
 
         protected override string IdColumn => "MaintenanceRequestId";
@@ -28,8 +30,19 @@ namespace EquipTrack.Repositories
                 EquipmentStatusBeforeMaintenance = StatusOrNull(reader),
                 ReportedAt = reader.Date("ReportedAt"),
                 AffectedUnits = reader.IntOrNull("AffectedUnits"),
+                BlocksFromSchedule = reader.Bool("BlocksFromSchedule"),
                 Vendor = reader.Text("Vendor")
             };
+        }
+
+        protected override void LoadChildren(List<MaintenanceRequest> orders)
+        {
+            if (orders.Count == 0) return;
+            var links = SqlDb.Query("SELECT MaintenanceRequestId,UnitNumber FROM dbo.MaintenanceUnit " +
+                (orders.Count == 1 ? "WHERE MaintenanceRequestId=@id " : "") + "ORDER BY UnitNumber",
+                r => new { Id = r.Int("MaintenanceRequestId"), Number = r.Int("UnitNumber") },
+                SqlDb.P("@id", orders[0].MaintenanceRequestId)).ToLookup(x => x.Id, x => x.Number);
+            foreach (var order in orders) order.UnitNumbers = links[order.MaintenanceRequestId].ToArray();
         }
 
         private static EquipmentStatus? StatusOrNull(SqlDataReader reader)
@@ -41,9 +54,14 @@ namespace EquipTrack.Repositories
         public override void Add(MaintenanceRequest item)
         {
             item.MaintenanceRequestId = SqlDb.Insert(
-                "INSERT INTO dbo.MaintenanceRequest (EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, AffectedUnits, Vendor) " +
-                "OUTPUT INSERTED.MaintenanceRequestId VALUES (@EquipmentId, @IssueDescription, @AssignedTechnician, @ScheduledDate, @CompletedDate, @Cost, @WorkPerformed, @Status, @EquipmentStatusBeforeMaintenance, @ReportedAt, @Units, @Vendor)",
+                "INSERT INTO dbo.MaintenanceRequest (EquipmentId, IssueDescription, AssignedTechnician, ScheduledDate, CompletedDate, Cost, WorkPerformed, Status, EquipmentStatusBeforeMaintenance, ReportedAt, AffectedUnits, BlocksFromSchedule, Vendor) " +
+                "OUTPUT INSERTED.MaintenanceRequestId VALUES (@EquipmentId, @IssueDescription, @AssignedTechnician, @ScheduledDate, @CompletedDate, @Cost, @WorkPerformed, @Status, @EquipmentStatusBeforeMaintenance, @ReportedAt, @Units, @scheduledOnly, @Vendor)",
                 Parameters(item));
+            if (item.UnitNumbers.Length > 0)
+                SqlDb.Execute(@"INSERT dbo.MaintenanceUnit (MaintenanceRequestId,EquipmentId,UnitNumber)
+                    SELECT @id,@asset,CONVERT(int,[value]) FROM OPENJSON(@numbers)",
+                    SqlDb.P("@id",item.MaintenanceRequestId), SqlDb.P("@asset",item.EquipmentId),
+                    SqlDb.P("@numbers",System.Text.Json.JsonSerializer.Serialize(item.UnitNumbers)));
         }
 
         public override void Update(MaintenanceRequest item)
@@ -69,6 +87,7 @@ namespace EquipTrack.Repositories
                 SqlDb.P("@Status", item.Status.ToString()),
                 SqlDb.P("@EquipmentStatusBeforeMaintenance", item.EquipmentStatusBeforeMaintenance?.ToString()),
                 SqlDb.P("@ReportedAt", item.ReportedAt),
+                SqlDb.P("@scheduledOnly", item.BlocksFromSchedule),
                 SqlDb.P("@Units", item.AffectedUnits),
                 SqlDb.P("@Vendor", item.Vendor)
             };

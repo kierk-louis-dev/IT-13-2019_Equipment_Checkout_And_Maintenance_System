@@ -23,6 +23,7 @@ namespace EquipTrack.Services
     public sealed class ReturnLine
     {
         public int UnitNumber { get; set; }
+        public int? LostStockNumber { get; set; }
         public bool StillOut { get; set; }
         public int EquipmentId { get; set; }
         public EquipmentCondition Condition { get; set; }
@@ -161,6 +162,9 @@ namespace EquipTrack.Services
                 error = "The return date cannot be in the future.";
             else if (lines == null || !CompleteAssessment(checkout, lines))
                 error = "Review the condition of every checked-out item.";
+            else if (lines.Any(line => line.LostStockNumber.HasValue && !checkout.Items.Single(
+                i => i.EquipmentId == line.EquipmentId).StockNumbers(line.UnitNumber).Contains(line.LostStockNumber.Value)))
+                error = "The missing unit must match the unit issued on this loan.";
             else if (lines.All(line => line.StillOut))
                 error = "Return or report at least one unit.";
             else if (lines.Any(line => line.StillOut && line.Missing))
@@ -260,7 +264,9 @@ namespace EquipTrack.Services
                 Equipment equipment = assets[line.EquipmentId];
                 if (equipment == null)
                     throw new InvalidOperationException("Equipment #" + line.EquipmentId + " was not found.");
-                string unit = line.UnitNumber > 0 ? "Unit " + line.UnitNumber + ". " : "";
+                var physical = item.StockNumbers(line.UnitNumber);
+                string unit = physical.Length > 0 ? UnitTracking.Labels(equipment.AssetTag, physical) + ". " :
+                    line.UnitNumber > 0 ? "Loan row " + line.UnitNumber + ". " : "";
                 EquipmentCondition condition = line.Missing ? EquipmentCondition.Missing : line.Condition;
                 IList<string> lost = line.Missing ? new List<string>()
                     : line.Accessories.Where(a => a.Result == AccessoryResult.Missing).Select(a => a.Name).ToList();
@@ -301,7 +307,8 @@ namespace EquipTrack.Services
                     ReportedAt = returnedAt
                 });
                 if (problems.Count > 0)
-                    WorkflowData.DamageReports.Add(new DamageReport
+                {
+                    var report = new DamageReport
                     {
                         EquipmentId = line.EquipmentId,
                         CheckoutId = checkout.CheckoutId,
@@ -309,7 +316,11 @@ namespace EquipTrack.Services
                         Status = Open,
                         Resolved = false,
                         ReportedAt = returnedAt
-                    });
+                    };
+                    WorkflowData.DamageReports.Add(report);
+                    EquipmentHistoryManager.Log(line.EquipmentId, "Damage reported", "Checkout #" + checkout.CheckoutId,
+                        "Damage #" + report.DamageReportId + " • " + detail, notes);
+                }
 
             }
 
@@ -340,9 +351,14 @@ namespace EquipTrack.Services
             string outcome = (units.Count * multiplier - lost - repair) + " to stock, " + repair + " for service, " + lost + " lost";
             EquipmentHistoryManager.Log(id, "Custody return", borrower, outcome, why);
 
-            // A fully lost asset retains its historical quantity and is excluded by status.
             bool allLost = lost == oldQuantity;
-            if (!allLost) equipment.Quantity -= lost;
+            if (lost > 0)
+            {
+                var numbers = units.Where(u => u.Missing).SelectMany(u => item.StockNumbers(u.UnitNumber)).ToArray();
+                if (!allLost && numbers.Length != lost)
+                    throw new InvalidOperationException("Choose the permanent IDs of the missing units.");
+                Repositories.UnitStock.Remove(equipment, lost, "Lost", allLost ? null : numbers);
+            }
             var usable = units.Where(u => u.NewStatus == EquipmentStatus.Available).ToList();
             if (allLost) equipment.Condition = EquipmentCondition.Missing;
             else if (usable.Count > 0) equipment.Condition = usable.Max(u => u.Condition);
@@ -357,6 +373,8 @@ namespace EquipTrack.Services
                 var job = new MaintenanceRequest
                 {
                     EquipmentId = id, AffectedUnits = repair,
+                    UnitNumbers = units.Where(u => u.NewStatus == EquipmentStatus.UnderMaintenance)
+                        .SelectMany(u => item.StockNumbers(u.UnitNumber)).ToArray(),
                     IssueDescription = description.Substring(0, Math.Min(1000, description.Length)),
                     EquipmentStatusBeforeMaintenance = normal,
                     Status = MaintenanceStatus.Reported, ReportedAt = returnedAt
@@ -461,16 +479,17 @@ namespace EquipTrack.Services
 
         private static bool SaveReport(DamageReport report, out string error)
         {
-            error = null;
-            try
+            return ServiceGuard.Save(() =>
             {
+                var previous = WorkflowData.DamageReports.GetById(report.DamageReportId);
+                string expected = report.Status == UnderReview ? Open : UnderReview;
+                if (previous == null || previous.Status != expected)
+                    throw new InvalidOperationException("The damage report has changed. Refresh the list.");
                 WorkflowData.DamageReports.Update(report);
-            }
-            catch (Exception ex)
-            {
-                error = "The report could not be saved: " + ex.Message;
-            }
-            return error == null;
+                string result = report.Status == Resolved ? $"{report.Status} • ₱{report.Charge:N2}" : report.Status;
+                EquipmentHistoryManager.Log(report.EquipmentId, "Damage review #" + report.DamageReportId,
+                    previous.Status, result, report.ResolutionNotes);
+            }, "The report", out error);
         }
     }
 }

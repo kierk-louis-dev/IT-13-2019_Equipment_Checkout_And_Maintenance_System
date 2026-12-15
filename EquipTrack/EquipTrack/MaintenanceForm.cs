@@ -11,6 +11,11 @@ namespace EquipTrack
     {
         private readonly MaintenanceManager manager = new MaintenanceManager();
         private DataGridView grid;
+        private readonly TextBox search = new TextBox { Name = "txtSearch", PlaceholderText = "Find order, asset tag, equipment, issue or technician" };
+        private readonly ComboBox statusFilter = new ComboBox { Name = "cmbOrderStatus", DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Work order status" };
+        private readonly Label count = new Label { TextAlign = ContentAlignment.MiddleRight };
+        private MaintenanceRequest[] orders;
+        private System.Collections.Generic.Dictionary<int, Equipment> assets;
         private Button btnUpdateStatus;
         private Button btnServiceHistory;
 
@@ -72,11 +77,25 @@ namespace EquipTrack
             btnServiceHistory.FlatAppearance.BorderColor = ColorTranslator.FromHtml("#5B43B5");
             Controls.Add(btnServiceHistory);
 
+            search.SetBounds(236, 76, 425, 26);
+            statusFilter.SetBounds(678, 76, 176, 26);
+            statusFilter.Items.AddRange(new object[] { "Active orders", "All statuses" });
+            foreach (MaintenanceStatus status in Enum.GetValues(typeof(MaintenanceStatus)))
+                statusFilter.Items.Add(ReportManager.SpaceOut(status.ToString()));
+            statusFilter.SelectedIndex = 0;
+            count.SetBounds(990, 74, 264, 27);
+            var reset = new Button { Text = "Clear filters", FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = btnUpdateStatus.ForeColor };
+            reset.SetBounds(870, 72, 110, 31);
+            reset.Click += (s, e) => { search.Clear(); statusFilter.SelectedIndex = 0; };
+            Controls.AddRange(new Control[] { search, statusFilter, reset, count });
+            search.TextChanged += (s, e) => FilterOrders();
+            statusFilter.SelectedIndexChanged += (s, e) => FilterOrders();
+
             grid = new DataGridView
             {
                 Name = "dgvWorkOrders",
-                Location = new Point(236, 86),
-                Size = new Size(1018, 660),
+                Location = new Point(236, 118),
+                Size = new Size(1018, 628),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -96,8 +115,12 @@ namespace EquipTrack
             grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             grid.DefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#EFEBFA");
             grid.DefaultCellStyle.SelectionForeColor = ColorTranslator.FromHtml("#202536");
+            grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            grid.Columns.Add("Order", "Order #");
             grid.Columns.Add("AssetTag", "Asset tag");
             grid.Columns.Add("Equipment", "Equipment");
+            grid.Columns.Add("Units", "Units");
             grid.Columns.Add("Issue", "Issue");
             grid.Columns.Add("Status", "Status");
             grid.Columns.Add("Technician", "Assigned technician");
@@ -106,9 +129,18 @@ namespace EquipTrack
             grid.Columns.Add("Vendor", "Vendor");
             grid.Columns.Add("Cost", "Cost");
             grid.Columns.Add("Work", "Work performed");
-            grid.Columns[0].FillWeight = 70;
-            grid.Columns[1].FillWeight = 110;
-            grid.Columns[2].FillWeight = 180;
+            grid.Columns["Order"].FillWeight = 65;
+            grid.Columns["Units"].FillWeight = 125;
+            grid.Columns["Equipment"].FillWeight = 155;
+            grid.Columns["Issue"].FillWeight = 215;
+            grid.Columns["Technician"].HeaderText = "Assigned to";
+            grid.SelectionChanged += (s, e) => btnUpdateStatus.Enabled =
+                grid.SelectedRows.Count > 0 && grid.SelectedRows[0].Tag is MaintenanceRequest selected &&
+                MaintenanceManager.IsOpen(selected.Status);
+            grid.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && btnUpdateStatus.Enabled) btnUpdateStatus.PerformClick();
+            };
             Controls.Add(grid);
             grid.BringToFront();
             btnUpdateStatus.BringToFront();
@@ -122,22 +154,41 @@ namespace EquipTrack
 
         private void LoadWorkOrders()
         {
-            var equipmentById = new EquipmentManager().GetAll().ToDictionary(item => item.EquipmentId);
+            assets = new EquipmentManager().GetAll().ToDictionary(item => item.EquipmentId);
+            orders = manager.GetAll().OrderByDescending(o => o.ReportedAt).ToArray();
+            FilterOrders();
+        }
+
+        private void FilterOrders()
+        {
+            int? previous = (grid.CurrentRow?.Tag as MaintenanceRequest)?.MaintenanceRequestId;
             grid.Rows.Clear();
-            foreach (MaintenanceRequest request in manager.GetAll())
+            bool history = statusFilter.SelectedIndex == 1 || statusFilter.Text == "Completed" || statusFilter.Text == "Cancelled";
+            foreach (string column in new[] { "Completed", "Cost", "Vendor", "Work" })
+                grid.Columns[column].Visible = history;
+            var words = search.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var request in orders)
             {
-                Equipment equipment;
-                equipmentById.TryGetValue(request.EquipmentId, out equipment);
-                int rowIndex = grid.Rows.Add(equipment?.AssetTag ?? "Unknown", equipment?.Name ?? "Equipment removed",
-                    request.IssueDescription, ReportManager.SpaceOut(request.Status.ToString()),
+                string status = ReportManager.SpaceOut(request.Status.ToString());
+                if (statusFilter.SelectedIndex == 0 && !MaintenanceManager.IsOpen(request.Status)) continue;
+                if (statusFilter.SelectedIndex > 1 && status != statusFilter.Text) continue;
+                assets.TryGetValue(request.EquipmentId, out var equipment);
+                string ids = UnitTracking.Labels(equipment?.AssetTag, request.UnitNumbers);
+                string text = $"{ids} #{request.MaintenanceRequestId} {equipment?.AssetTag} {equipment?.Name} {request.IssueDescription} {request.AssignedTechnician} {request.Vendor}";
+                if (!words.All(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                int index = grid.Rows.Add(request.MaintenanceRequestId, equipment?.AssetTag, equipment?.Name ?? "Equipment removed",
+                    ids, request.IssueDescription, status,
                     string.IsNullOrWhiteSpace(request.AssignedTechnician) ? "Unassigned" : request.AssignedTechnician,
-                    request.ScheduledDate?.ToShortDateString() ?? "Not scheduled",
-                    request.CompletedDate?.ToShortDateString() ?? "-",
+                    request.ScheduledDate?.ToShortDateString() ?? "Not scheduled", request.CompletedDate?.ToShortDateString() ?? "-",
                     request.Vendor, request.Cost.ToString("N2"), request.WorkPerformed);
-                grid.Rows[rowIndex].Tag = request.MaintenanceRequestId;
+                var row = grid.Rows[index];
+                row.Tag = request;
+                row.Cells["Status"].Style.ForeColor = request.Status == MaintenanceStatus.Reported ? Color.Firebrick :
+                    request.Status == MaintenanceStatus.Completed ? Color.DarkGreen : Color.DarkSlateBlue;
+                if (request.MaintenanceRequestId == previous) grid.CurrentCell = row.Cells[0];
             }
-            if (grid.Rows.Count == 0)
-                grid.Rows.Add("", "No work orders", "Create a work order to get started.");
+            count.Text = grid.Rows.Count == 0 ? "No matching orders" : $"{grid.Rows.Count} of {orders.Length} work orders";
+            btnUpdateStatus.Enabled = grid.CurrentRow?.Tag is MaintenanceRequest current && MaintenanceManager.IsOpen(current.Status);
         }
 
         private void CreateWorkOrder(object sender, EventArgs e)
@@ -145,6 +196,19 @@ namespace EquipTrack
             var equipmentBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             foreach (Equipment item in manager.ServiceableEquipment())
                 equipmentBox.Items.Add(new Choice { Id = item.EquipmentId, Text = item.AssetTag + " - " + item.Name });
+            equipmentBox.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            equipmentBox.AutoCompleteSource = AutoCompleteSource.ListItems;
+            var units = new CheckedListBox { Height = 118, CheckOnClick = true, HorizontalScrollbar = true };
+            int[] numbers = Array.Empty<int>();
+            equipmentBox.SelectedIndexChanged += (s, args) =>
+            {
+                units.Items.Clear();
+                if (!(equipmentBox.SelectedItem is Choice choice)) return;
+                var asset = WorkflowData.Equipment.GetById(choice.Id);
+                var free = UnitTracking.Available(choice.Id, DateTime.MaxValue);
+                numbers = free.Select(u => u.Number).ToArray();
+                foreach (var unit in free) units.Items.Add($"{asset.AssetTag}-{unit.Number:D3}    {unit.Serial}", free.Length == 1);
+            };
             var issue = Dialogs.MultilineInput();
             var technician = Dialogs.TextInput();
             var vendor = Dialogs.TextInput();
@@ -152,8 +216,10 @@ namespace EquipTrack
 
             if (Dialogs.Show(this, "New maintenance work order", "Create", () =>
                 {
+                    if (units.CheckedIndices.Count == 0) return "Select at least one free unit.";
                     var request = new MaintenanceRequest
                     {
+                        UnitNumbers = units.CheckedIndices.Cast<int>().Select(i => numbers[i]).ToArray(),
                         EquipmentId = (equipmentBox.SelectedItem as Choice)?.Id ?? 0,
                         IssueDescription = issue.Text.Trim(),
                         AssignedTechnician = technician.Text.Trim(),
@@ -164,18 +230,23 @@ namespace EquipTrack
                     return manager.Create(request, out error) ? null : error;
                 },
                 new Dialogs.Field("Equipment", equipmentBox),
+                new Dialogs.Field("Available units (select all that need service)", units),
                 new Dialogs.Field("Describe the issue (required)", issue),
                 new Dialogs.Field("Assigned technician (optional)", technician),
                 new Dialogs.Field("Vendor (optional)", vendor),
                 new Dialogs.Field("Scheduled date (tick to schedule)", schedule)))
+            {
+                search.Clear();
+                statusFilter.SelectedIndex = 0;
                 LoadWorkOrders();
+            }
         }
 
         private MaintenanceRequest SelectedRequest()
         {
-            if (grid.SelectedRows.Count == 0 || !(grid.SelectedRows[0].Tag is int))
+            if (grid.SelectedRows.Count == 0 || !(grid.SelectedRows[0].Tag is MaintenanceRequest selected))
                 return null;
-            return manager.GetById((int)grid.SelectedRows[0].Tag);
+            return manager.GetById(selected.MaintenanceRequestId);
         }
 
         private void UpdateSelectedWorkOrder(object sender, EventArgs e)

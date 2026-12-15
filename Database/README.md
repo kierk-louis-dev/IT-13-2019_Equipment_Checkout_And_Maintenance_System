@@ -2,6 +2,24 @@
 
 Requires SQL Server 2016 or later (Express, Developer, or LocalDB).
 
+## Acquisition records
+
+Existing databases can run the additive migration below once after the earlier workflow updates. Both full setup scripts already include it. The app uses OPENJSON for bulk serial entry and needs database compatibility level 130 or higher.
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\Acquisitions.sql
+```
+
+Each existing asset tag starts with an opening balance. Unknown dates and zero legacy prices are left blank in this balance. Legacy serials are assigned to a unit only when the record has one unit. Re-running the migration preserves recorded batches.
+
+## Stock totals
+
+After Acquisitions.sql, run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\UnitStock.sql` for existing installations. The migration stops if the original quantities disagree with recorded units. Reconcile discrepancies before rerunning. The stock trigger counts active units after unit changes. Keep excluded units for audit history.
+
+## Individual unit tracking
+
+Run `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Database\UnitTracking.sql` after UnitStock.sql on an existing installation. Both setup scripts include this migration. CheckoutUnit maps each loan position to a physical unit. ReturnedUnit joins those assignments to return inspections, including partial returns. MaintenanceUnit records which units each order covers. Existing ambiguous loans are left unassigned and further issues for that asset are blocked until reconciled. Historical activity with no reliable ID cannot be attributed to a unit.
+
 ## Borrower standing and checkout workflows
 
 For an existing installation, close the app and back up the database and run these commands from the project root. The full setup scripts already include both updates. WorkflowUpgrade.sql preserves old assessments as unit zero, allows several receipts per checkout, and adds repair quantities and the reminder interval.

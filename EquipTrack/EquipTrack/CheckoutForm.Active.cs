@@ -103,7 +103,7 @@ namespace EquipTrack
                 {
                     string label = equipment.TryGetValue(line.EquipmentId, out var item)
                         ? item.AssetTag + " - " + item.Name : "Equipment #" + line.EquipmentId;
-                    return label + " × " + line.Quantity;
+                    return label + " × " + line.Quantity + "  •  " + UnitTracking.Labels(item?.AssetTag, line.StockNumbers());
                 });
                 activeRows.Add(new ActiveRow {
                     Id = checkout.CheckoutId,
