@@ -51,7 +51,8 @@ namespace EquipTrack
             fromReservation.SetBounds(190, 7, 180, 26);
             pnlBorrower.Controls.AddRange(new Control[] { walkIn, fromReservation });
             lblBorrowerId.Top = 43;
-            cmbBorrower.Top = 65;
+            txtBorrower.Top = 65;
+            btnPickBorrower.Top = 64;
             lblBName.Top = 100;
             lblCheckoutDate.Top = lblDueDate.Top = 10;
             dtpCheckoutDate.Top = dtpDueDate.Top = 32;
@@ -65,7 +66,7 @@ namespace EquipTrack
             {
                 bool reserved = fromReservation.Checked;
                 lblReservation.Visible = txtReservation.Visible = btnBrowseReservation.Visible = reserved;
-                cmbBorrower.Enabled = !reserved;
+                txtBorrower.Enabled = btnPickBorrower.Enabled = !reserved;
                 if (reserved) LoadReservations();
                 if (reservationId.HasValue || reserved)
                 {

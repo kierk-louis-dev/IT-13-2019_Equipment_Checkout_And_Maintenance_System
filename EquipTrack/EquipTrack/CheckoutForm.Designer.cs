@@ -8,7 +8,8 @@ namespace EquipTrack
     {
         private Label lblTitle;
         private Label lblBorrowerId;
-        private ComboBox cmbBorrower;
+        private TextBox txtBorrower;
+        private Button btnPickBorrower;
         private Label lblBName;
         private Label lblCheckoutDate;
         private DateTimePicker dtpCheckoutDate;
@@ -55,7 +56,8 @@ namespace EquipTrack
             this.pnlBorrower = new Panel();
             this.lblTitle = new Label();
             this.lblBorrowerId = new Label();
-            this.cmbBorrower = new ComboBox();
+            this.txtBorrower = new TextBox();
+            this.btnPickBorrower = new Button();
             this.lblBName = new Label();
             this.lblCheckoutDate = new Label();
             this.dtpCheckoutDate = new DateTimePicker();
@@ -107,13 +109,19 @@ namespace EquipTrack
             this.lblBorrowerId.Name = "lblBorrowerId";
             this.lblBorrowerId.TabIndex = 1;
 
-            this.cmbBorrower.Location = new Point(20, 42);
-            this.cmbBorrower.Size = new Size(450, 23);
-            this.cmbBorrower.DropDownStyle = ComboBoxStyle.DropDown;
-            this.cmbBorrower.DropDownWidth = 480;
-            this.cmbBorrower.AccessibleName = "Search borrowers by ID or full name";
-            this.cmbBorrower.Name = "cmbBorrower";
-            this.cmbBorrower.TabIndex = 2;
+            this.txtBorrower.Location = new Point(20, 42);
+            this.txtBorrower.Size = new Size(414, 23);
+            this.txtBorrower.AccessibleName = "Type to search borrowers by ID or name";
+            this.txtBorrower.Name = "txtBorrower";
+            this.txtBorrower.TabIndex = 2;
+
+            this.btnPickBorrower.Location = new Point(440, 41);
+            this.btnPickBorrower.Size = new Size(30, 25);
+            this.btnPickBorrower.Text = "...";
+            this.btnPickBorrower.AccessibleName = "Open borrower table";
+            this.btnPickBorrower.Name = "btnPickBorrower";
+            this.btnPickBorrower.TabIndex = 3;
+            this.btnPickBorrower.UseVisualStyleBackColor = true;
 
 
             this.lblBName.Location = new Point(20, 80);
@@ -331,7 +339,8 @@ namespace EquipTrack
             this.pnlBorrower.Size = new Size(501, 116);
             this.Controls.Add(this.pnlBorrower);
             this.pnlBorrower.Controls.Add(this.lblBorrowerId);
-            this.pnlBorrower.Controls.Add(this.cmbBorrower);
+            this.pnlBorrower.Controls.Add(this.txtBorrower);
+            this.pnlBorrower.Controls.Add(this.btnPickBorrower);
             this.pnlBorrower.Controls.Add(this.lblBName);
             this.pnlEquipment.Name = "pnlEquipment";
             this.pnlEquipment.BackColor = Color.White;

@@ -39,9 +39,25 @@ namespace EquipTrack
             btnPrintSlip.Click += (sender, args) => ShowSlip(lastCheckoutId);
             btnBrowseReservation.Click += BrowseReservations;
             txtReservation.Click += BrowseReservations;
-            cmbBorrower.TextUpdate += FilterBorrowers;
-            cmbBorrower.SelectedIndexChanged += BorrowerChosen;
-            cmbBorrower.KeyDown += (sender, args) => OnEnter(args, FindBorrower);
+            borrowerSuggestions = new TypeaheadBox<Borrower>(txtBorrower,
+                () => borrowerChoices,
+                BorrowerText,
+                item => item.BorrowerCode + " " + BorrowerManager.FormatNameForDisplay(item.FullName),
+                SelectBorrower,
+                () =>
+                {
+                    // Typed text that was not picked from the suggestions: go back to the last pick, or clear it.
+                    if (selectedBorrower != null)
+                        SetBorrowerText(BorrowerText(selectedBorrower));
+                    else
+                        SetBorrowerText(string.Empty);
+                });
+            txtBorrower.TextChanged += BorrowerTyped;
+            txtBorrower.KeyDown += (sender, args) =>
+            {
+                if (!args.Handled) OnEnter(args, FindBorrower);
+            };
+            btnPickBorrower.Click += (sender, args) => PickBorrower();
             VisibleChanged += (sender, args) =>
             {
                 if (Visible && !reservationId.HasValue)
@@ -179,99 +195,112 @@ namespace EquipTrack
             lblBName.ForeColor = eligible ? Color.DarkGreen : Color.DarkRed;
         }
 
-        private sealed class BorrowerOption
+        private TypeaheadBox<Borrower> borrowerSuggestions;
+        private IList<Borrower> borrowerChoices = new List<Borrower>();
+        private bool settingBorrowerText;
+
+        /// <summary>"BRW-1022 - Juan, Kierk Louis": the name in the same style as the Borrowers table.</summary>
+        private static string BorrowerText(Borrower borrower)
         {
-            public Borrower Item { get; }
-            public BorrowerOption(Borrower item) { Item = item; }
-            public override string ToString() => Item.BorrowerCode + " - " + Item.FullName;
+            return borrower.BorrowerCode + " - " + BorrowerManager.FormatNameForDisplay(borrower.FullName);
         }
 
-        private BorrowerOption[] borrowerOptions;
-        private bool filteringBorrowers;
+        private void LoadBorrowerChoices()
+        {
+            borrowerChoices = WorkflowData.Borrowers.GetAll()
+                .OrderBy(item => BorrowerManager.FormatNameForDisplay(item.FullName)).ToList();
+        }
+
+        // Sets the box text without treating it as the user typing (which would forget the borrower).
+        private void SetBorrowerText(string text)
+        {
+            settingBorrowerText = true;
+            try
+            {
+                if (borrowerSuggestions != null)
+                    borrowerSuggestions.SetText(text);
+                else
+                    txtBorrower.Text = text;
+            }
+            finally
+            {
+                settingBorrowerText = false;
+            }
+        }
 
         private void ResetBorrowerSearch()
         {
-            borrowerOptions = WorkflowData.Borrowers.GetAll().OrderBy(item => item.FullName)
-                .Select(item => new BorrowerOption(item)).ToArray();
-            cmbBorrower.DroppedDown = false;
-            cmbBorrower.Items.Clear();
-            cmbBorrower.Items.AddRange(borrowerOptions);
-            cmbBorrower.SelectedIndex = -1;
-            cmbBorrower.Text = string.Empty;
+            LoadBorrowerChoices();
+            SetBorrowerText(string.Empty);
         }
 
-        private void FilterBorrowers(object sender, EventArgs e)
+        // Typing in the box invalidates the current borrower, exactly as the old drop-down did.
+        private void BorrowerTyped(object sender, EventArgs e)
         {
+            if (settingBorrowerText)
+                return;
             ForgetBorrower();
-            filteringBorrowers = true;
-            try
+            if (txtBorrower.Text.Trim().Length > 0 && !borrowerChoices.Any(MatchesTyped))
             {
-                if (FilterOptions(cmbBorrower, borrowerOptions) == 0)
+                lblBName.ForeColor = Color.DarkRed;
+                lblBName.Text = "No matching borrowers.";
+            }
+        }
+
+        private bool MatchesTyped(Borrower item)
+        {
+            string haystack = item.BorrowerCode + " " + BorrowerManager.FormatNameForDisplay(item.FullName);
+            return txtBorrower.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .All(word => haystack.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        private void SelectBorrower(Borrower borrower)
+        {
+            if (borrower == null)
+                return;
+            if (selectedBorrower?.BorrowerId != borrower.BorrowerId)
+                ForgetBorrower();
+            SetBorrowerText(BorrowerText(borrower));
+            ShowBorrower(borrower);
+        }
+
+        // Pop-up table of borrowers: type to filter, double-click or Enter to pick.
+        private void PickBorrower()
+        {
+            LoadBorrowerChoices();
+            Borrower chosen = SearchPicker.Pick(this, "Select Borrower", "Search by borrower ID or name:",
+                borrowerChoices,
+                item => item.BorrowerCode + " " + BorrowerManager.FormatNameForDisplay(item.FullName),
+                txtBorrower.Text.Trim(),
+                new SearchPicker.Column<Borrower>("Borrower ID", 120, item => item.BorrowerCode),
+                new SearchPicker.Column<Borrower>("Full name", 260, item => BorrowerManager.FormatNameForDisplay(item.FullName)));
+            if (chosen != null)
+                SelectBorrower(chosen);
+        }
+
+        // Enter on a complete borrower ID (or the full "ID - name" text) picks that borrower directly.
+        private void FindBorrower(object sender, EventArgs e)
+        {
+            string typed = txtBorrower.Text.Trim();
+            Borrower match = borrowerChoices.FirstOrDefault(item =>
+                string.Equals(item.BorrowerCode, typed, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(BorrowerText(item), typed, StringComparison.OrdinalIgnoreCase));
+            if (match == null)
+            {
+                var matches = borrowerChoices.Where(MatchesTyped).ToList();
+                if (typed.Length > 0 && matches.Count == 1)
+                    match = matches[0];
+            }
+            if (match == null)
+            {
+                if (typed.Length > 0)
                 {
                     lblBName.ForeColor = Color.DarkRed;
                     lblBName.Text = "No matching borrowers.";
                 }
-            }
-            finally
-            {
-                filteringBorrowers = false;
-            }
-        }
-
-        private void BorrowerChosen(object sender, EventArgs e)
-        {
-            if (filteringBorrowers || !(cmbBorrower.SelectedItem is BorrowerOption option))
-                return;
-            if (selectedBorrower?.BorrowerId != option.Item.BorrowerId)
-                ForgetBorrower();
-            ShowBorrower(option.Item);
-        }
-
-        private void FindBorrower(object sender, EventArgs e)
-        {
-            string typed = cmbBorrower.Text.Trim();
-            var match = borrowerOptions.FirstOrDefault(option =>
-                string.Equals(option.Item.BorrowerCode, typed, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(option.ToString(), typed, StringComparison.OrdinalIgnoreCase));
-            if (match == null && typed.Length > 0 && cmbBorrower.Items.Count == 1)
-                match = (BorrowerOption)cmbBorrower.Items[0];
-            if (match == null)
-            {
-                FilterBorrowers(sender, e);
                 return;
             }
-            cmbBorrower.DroppedDown = false;
-            cmbBorrower.SelectedItem = match;
-            BorrowerChosen(sender, e);
-        }
-
-        private static int FilterOptions(ComboBox combo, object[] options)
-        {
-            string input = combo.Text;
-            int caret = combo.SelectionStart;
-            var matches = options.Where(option =>
-                option.ToString().IndexOf(input.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
-
-            // Close the list while it still has items. Closing an emptied, open list
-            // throws ArgumentOutOfRangeException.
-            if (matches.Length == 0)
-                combo.DroppedDown = false;
-
-            combo.BeginUpdate();
-            try
-            {
-                combo.Items.Clear();
-                combo.Items.AddRange(matches);
-            }
-            finally
-            {
-                combo.EndUpdate();
-            }
-            if (matches.Length > 0)
-                combo.DroppedDown = true;
-            combo.Text = input;
-            combo.Select(caret, 0);
-            return matches.Length;
+            SelectBorrower(match);
         }
 
         internal bool LoadReservation(int id)
@@ -313,7 +342,7 @@ namespace EquipTrack
 
             reservationId = null;
             ResetBorrowerSearch();
-            cmbBorrower.SelectedItem = borrowerOptions.FirstOrDefault(entry => entry.Item.BorrowerId == borrower.BorrowerId);
+            SelectBorrower(borrower);
             dgvItems.Rows.Clear();
             reservationId = reservation.ReservationId;
             SetSelectedReservation(option);
