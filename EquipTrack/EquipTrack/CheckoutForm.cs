@@ -15,6 +15,8 @@ namespace EquipTrack
         private readonly BorrowerManager borrowerManager = new BorrowerManager();
         private Borrower selectedBorrower;
         private int? reservationId;
+        private List<ReservationOption> reservationOptions = new List<ReservationOption>();
+        private ReservationOption selectedReservation;
         private int? lastCheckoutId;
 
         public CheckoutForm()
@@ -35,7 +37,8 @@ namespace EquipTrack
             btnConfirm.Click += ConfirmCheckout;
             btnCancel.Click += (sender, args) => ClearInputs();
             btnPrintSlip.Click += (sender, args) => ShowSlip(lastCheckoutId);
-            cmbReservation.SelectionChangeCommitted += ReservationChosen;
+            btnBrowseReservation.Click += BrowseReservations;
+            txtReservation.Click += BrowseReservations;
             cmbBorrower.TextUpdate += FilterBorrowers;
             cmbBorrower.SelectedIndexChanged += BorrowerChosen;
             cmbBorrower.KeyDown += (sender, args) => OnEnter(args, FindBorrower);
@@ -57,9 +60,11 @@ namespace EquipTrack
             action(this, EventArgs.Empty);
         }
 
+        private const string NoReservationText = "No reservation selected";
+
         private void LoadReservations()
         {
-            var options = new List<ReservationOption> { new ReservationOption(null, "Select a confirmed reservation") };
+            var options = new List<ReservationOption>();
             foreach (Reservation item in manager.ConfirmedReservations())
             {
                 if (item.PickupDate.Date > DateTime.Today) continue;
@@ -67,10 +72,53 @@ namespace EquipTrack
                 Equipment equipment = WorkflowData.Equipment.GetById(item.EquipmentId);
                 options.Add(new ReservationOption(item.ReservationId, "#" + item.ReservationId + "  " +
                     (borrower?.FullName ?? "Unknown") + " - " + item.Quantity + " x " + (equipment?.Name ?? "Unknown") +
-                    " (" + item.PickupDate.ToString("MMM d") + " to " + item.ReturnDate.ToString("MMM d") + ")"));
+                    " (" + item.PickupDate.ToString("MMM d") + " to " + item.ReturnDate.ToString("MMM d") + ")")
+                {
+                    BorrowerName = borrower?.FullName ?? "Unknown",
+                    EquipmentName = equipment?.Name ?? "Unknown",
+                    Quantity = item.Quantity,
+                    PickupDate = item.PickupDate.Date,
+                    ReturnDate = item.ReturnDate.Date
+                });
             }
-            cmbReservation.DisplayMember = "Text";
-            cmbReservation.DataSource = options;
+            reservationOptions = options;
+            if (!reservationId.HasValue)
+                SetSelectedReservation(null);
+        }
+
+        private void SetSelectedReservation(ReservationOption option)
+        {
+            selectedReservation = option;
+            txtReservation.Text = option == null ? NoReservationText : option.Text;
+        }
+
+        // Opens the reservation table dialog; the chosen row is loaded exactly as the old drop-down selection was.
+        private void BrowseReservations(object sender, EventArgs e)
+        {
+            if (!fromReservation.Checked) return;
+            LoadReservations();
+            if (reservationOptions.Count == 0)
+            {
+                MessageBox.Show(this, "There are no confirmed reservations due for pickup today.",
+                    "Confirmed reservations", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            ReservationOption chosen = SearchPicker.Pick(this, "Confirmed reservations",
+                "Search by reservation number, borrower, or equipment",
+                reservationOptions,
+                item => item.Id + " " + item.BorrowerName + " " + item.EquipmentName,
+                string.Empty,
+                new SearchPicker.Column<ReservationOption>("Res #", 60, item => "#" + item.Id),
+                new SearchPicker.Column<ReservationOption>("Borrower", 170, item => item.BorrowerName),
+                new SearchPicker.Column<ReservationOption>("Equipment", 200, item => item.EquipmentName),
+                new SearchPicker.Column<ReservationOption>("Qty", 45, item => item.Quantity.ToString()),
+                new SearchPicker.Column<ReservationOption>("Pickup", 80, item => item.PickupDate.ToString("MMM d")),
+                new SearchPicker.Column<ReservationOption>("Return", 80, item => item.ReturnDate.ToString("MMM d")));
+            if (chosen == null) return;
+
+            SetSelectedReservation(chosen);
+            ReservationChosen(this, EventArgs.Empty);
         }
 
         private void ResetDates()
@@ -88,7 +136,7 @@ namespace EquipTrack
             availableOnly.Checked = true;
             ForgetBorrower();
             dgvItems.Rows.Clear();
-            cmbReservation.SelectedIndex = 0;
+            SetSelectedReservation(null);
             ResetDates();
             RefreshStock();
             lblBName.Text = string.Empty;
@@ -104,7 +152,7 @@ namespace EquipTrack
             if (reservationId.HasValue)
             {
                 reservationId = null;
-                cmbReservation.SelectedIndex = 0;
+                SetSelectedReservation(null);
                 dgvItems.Rows.Clear();
                 ResetDates();
             }
@@ -229,20 +277,20 @@ namespace EquipTrack
         internal bool LoadReservation(int id)
         {
             fromReservation.Checked = true;
-            var option = cmbReservation.Items.Cast<ReservationOption>().FirstOrDefault(item => item.Id == id);
+            var option = reservationOptions.FirstOrDefault(item => item.Id == id);
             if (option == null)
             {
                 Warn("This reservation is no longer available for checkout.", "Reservation");
                 return false;
             }
-            cmbReservation.SelectedItem = option;
+            SetSelectedReservation(option);
             ReservationChosen(this, EventArgs.Empty);
             return reservationId == id;
         }
 
         private void ReservationChosen(object sender, EventArgs e)
         {
-            var option = cmbReservation.SelectedItem as ReservationOption;
+            var option = selectedReservation;
             if (option == null || !option.Id.HasValue)
             {
                 if (reservationId.HasValue)
@@ -268,7 +316,7 @@ namespace EquipTrack
             cmbBorrower.SelectedItem = borrowerOptions.FirstOrDefault(entry => entry.Item.BorrowerId == borrower.BorrowerId);
             dgvItems.Rows.Clear();
             reservationId = reservation.ReservationId;
-            cmbReservation.SelectedItem = option;
+            SetSelectedReservation(option);
             ResetDates();
             if (reservation.ReturnDate.Date >= DateTime.Today)
                 dtpDueDate.Value = reservation.ReturnDate.Date;
@@ -397,6 +445,11 @@ namespace EquipTrack
         {
             public int? Id { get; }
             public string Text { get; }
+            public string BorrowerName { get; set; }
+            public string EquipmentName { get; set; }
+            public int Quantity { get; set; }
+            public DateTime PickupDate { get; set; }
+            public DateTime ReturnDate { get; set; }
 
             public ReservationOption(int? id, string text)
             {

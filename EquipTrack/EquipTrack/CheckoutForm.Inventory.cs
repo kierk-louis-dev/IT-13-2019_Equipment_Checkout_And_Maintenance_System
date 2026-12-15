@@ -58,12 +58,13 @@ namespace EquipTrack
             dtpCheckoutDate.MaxDate = DateTime.Today;
             dtpDueDate.MinDate = DateTime.Today;
             lblReservation.Location = new Point(20, 72);
-            cmbReservation.SetBounds(20, 94, 465, 24);
-            lblReservation.Visible = cmbReservation.Visible = false;
+            txtReservation.SetBounds(20, 94, 355, 24);
+            btnBrowseReservation.SetBounds(383, 92, 102, 28);
+            lblReservation.Visible = txtReservation.Visible = btnBrowseReservation.Visible = false;
             fromReservation.CheckedChanged += (s, e) =>
             {
                 bool reserved = fromReservation.Checked;
-                lblReservation.Visible = cmbReservation.Visible = reserved;
+                lblReservation.Visible = txtReservation.Visible = btnBrowseReservation.Visible = reserved;
                 cmbBorrower.Enabled = !reserved;
                 if (reserved) LoadReservations();
                 if (reservationId.HasValue || reserved)

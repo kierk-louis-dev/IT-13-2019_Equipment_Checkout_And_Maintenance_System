@@ -34,7 +34,8 @@ namespace EquipTrack
 
         private Panel pnlCheckoutDetails;
         private Label lblReservation;
-        private ComboBox cmbReservation;
+        private TextBox txtReservation;
+        private Button btnBrowseReservation;
         private Button btnRemoveItem;
         private Label lblItemHint;
         private Button btnPrintSlip;
@@ -61,7 +62,8 @@ namespace EquipTrack
             this.lblDueDate = new Label();
             this.dtpDueDate = new DateTimePicker();
             this.lblReservation = new Label();
-            this.cmbReservation = new ComboBox();
+            this.txtReservation = new TextBox();
+            this.btnBrowseReservation = new Button();
             this.btnRemoveItem = new Button();
             this.lblItemHint = new Label();
             this.btnPrintSlip = new Button();
@@ -354,11 +356,24 @@ namespace EquipTrack
             this.lblReservation.Name = "lblReservation";
             this.pnlCheckoutDetails.Controls.Add(this.lblReservation);
 
-            this.cmbReservation.Location = new Point(476, 42);
-            this.cmbReservation.Size = new Size(522, 23);
-            this.cmbReservation.Name = "cmbReservation";
-            this.cmbReservation.DropDownStyle = ComboBoxStyle.DropDownList;
-            this.pnlCheckoutDetails.Controls.Add(this.cmbReservation);
+            this.txtReservation.Location = new Point(476, 42);
+            this.txtReservation.Size = new Size(400, 23);
+            this.txtReservation.Name = "txtReservation";
+            this.txtReservation.ReadOnly = true;
+            this.txtReservation.BackColor = Color.White;
+            this.pnlCheckoutDetails.Controls.Add(this.txtReservation);
+
+            this.btnBrowseReservation.Location = new Point(884, 40);
+            this.btnBrowseReservation.Size = new Size(114, 27);
+            this.btnBrowseReservation.Text = "Browse...";
+            this.btnBrowseReservation.Name = "btnBrowseReservation";
+            this.btnBrowseReservation.BackColor = Color.White;
+            this.btnBrowseReservation.ForeColor = Color.FromArgb(91, 67, 181);
+            this.btnBrowseReservation.FlatStyle = FlatStyle.Flat;
+            this.btnBrowseReservation.UseVisualStyleBackColor = false;
+            this.btnBrowseReservation.Cursor = Cursors.Hand;
+            this.btnBrowseReservation.FlatAppearance.BorderColor = Color.FromArgb(221, 225, 235);
+            this.pnlCheckoutDetails.Controls.Add(this.btnBrowseReservation);
 
             this.btnRemoveItem.Location = new Point(340, 75);
             this.btnRemoveItem.Size = new Size(130, 30);
