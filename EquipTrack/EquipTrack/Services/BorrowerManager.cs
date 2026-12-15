@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using EquipTrack.Models;
 using EquipTrack.Repositories;
@@ -90,8 +92,78 @@ namespace EquipTrack.Services
             if (error != null)
                 return false;
 
+            // Every name is stored in the same style regardless of how it was typed (JUAN, juan, jUaN -> Juan).
+            last = ProperCase(last);
+            first = ProperCase(first);
+            middle = ProperCase(middle);
             fullName = last + ", " + first + (middle.Length > 0 ? ", " + middle : string.Empty);
             return true;
+        }
+
+        /// <summary>
+        /// Capitalizes each word of a name: first letter upper case, the rest lower case. Also capitalizes after
+        /// a hyphen or apostrophe (Dela-Cruz, O'Brien) and keeps Roman-numeral suffixes in capitals (III).
+        /// </summary>
+        public static string ProperCase(string text)
+        {
+            string tidy = CollapseSpaces(text ?? string.Empty);
+            var result = new StringBuilder(tidy.Length);
+            bool startOfWord = true;
+            foreach (char c in tidy)
+            {
+                result.Append(startOfWord ? char.ToUpper(c, CultureInfo.InvariantCulture) : char.ToLower(c, CultureInfo.InvariantCulture));
+                startOfWord = c == ' ' || c == '-' || c == '\'' || c == '\u2019' || c == '.';
+            }
+            return Regex.Replace(result.ToString(), "\\b(Ii|Iii|Iv)\\b", match => match.Value.ToUpperInvariant());
+        }
+
+        /// <summary>Shows a stored name in the standard style without changing the stored record.</summary>
+        public static string FormatNameForDisplay(string fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName))
+                return fullName;
+            string last, first, middle;
+            SplitName(fullName, out last, out first, out middle);
+            return string.Join(", ", new[] { last, first, middle }.Where(part => part.Length > 0).Select(ProperCase));
+        }
+
+        /// <summary>
+        /// Contact numbers are stored as Philippine mobile numbers in one style: 0917-555-0101.
+        /// Accepts 09171234567, 0917 123 4567, +63 917 123 4567 and similar. An empty number is allowed.
+        /// </summary>
+        public static bool TryFormatContact(string contact, out string formatted, out string error)
+        {
+            formatted = string.Empty;
+            error = null;
+            string text = (contact ?? string.Empty).Trim();
+            if (text.Length == 0)
+                return true;
+
+            if (Regex.IsMatch(text, "[^0-9\\s\\-\\(\\)\\+\\.]"))
+                error = "Contact number can only contain digits, spaces and dashes.";
+            else
+            {
+                string digits = new string(text.Where(char.IsDigit).ToArray());
+                if (digits.Length == 12 && digits.StartsWith("63"))
+                    digits = "0" + digits.Substring(2);
+                else if (digits.Length == 10 && digits.StartsWith("9"))
+                    digits = "0" + digits;
+
+                if (digits.Length == 11 && digits.StartsWith("09"))
+                {
+                    formatted = digits.Substring(0, 4) + "-" + digits.Substring(4, 3) + "-" + digits.Substring(7, 4);
+                    return true;
+                }
+                error = "Enter an 11-digit mobile number starting with 09 (example: 0917-555-0101).";
+            }
+            return false;
+        }
+
+        /// <summary>Shows a stored contact number in the standard style; numbers that do not fit are shown as stored.</summary>
+        public static string FormatContactForDisplay(string contact)
+        {
+            string formatted, error;
+            return TryFormatContact(contact, out formatted, out error) ? formatted : contact;
         }
 
         /// <summary>Splits a stored name back into its three parts (the middle name may be empty).</summary>
@@ -125,6 +197,7 @@ namespace EquipTrack.Services
         {
             error = null;
             string normalizedName = null;
+            string normalizedContact = null;
             int maximumBorrowingLimit = new PolicyManager().Get().DefaultBorrowingLimit;
             if (edited == null || string.IsNullOrWhiteSpace(edited.BorrowerCode) ||
                 string.IsNullOrWhiteSpace(edited.FullName) || string.IsNullOrWhiteSpace(edited.DepartmentOrClass))
@@ -133,6 +206,10 @@ namespace EquipTrack.Services
                 error = "Select a department from the list.";
             else if (!TryNormalizeName(edited.FullName, out normalizedName))
                 error = "Enter the full name as: Last name, First name, Middle name (example: Dela Cruz, Juan, Santos).";
+            else if (!TryFormatContact(edited.ContactNumber, out normalizedContact, out error))
+            {
+                // error holds the contact message; nothing more to check here.
+            }
             else if (edited.BorrowingLimit < 0)
                 error = "Borrowing limit cannot be negative.";
             else if (maximumBorrowingLimit > 0 &&
@@ -156,7 +233,7 @@ namespace EquipTrack.Services
             target.BorrowerCode = edited.BorrowerCode.Trim();
             target.FullName = normalizedName;
             target.DepartmentOrClass = edited.DepartmentOrClass.Trim();
-            target.ContactNumber = (edited.ContactNumber ?? string.Empty).Trim();
+            target.ContactNumber = normalizedContact;
             target.BorrowingLimit = edited.BorrowingLimit;
             target.IsActive = edited.IsActive;
 

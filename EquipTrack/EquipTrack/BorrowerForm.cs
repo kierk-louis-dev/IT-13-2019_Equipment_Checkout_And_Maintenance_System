@@ -37,6 +37,18 @@ namespace EquipTrack
             Controls.AddRange(new Control[] { search, matches });
             search.TextChanged += (s, e) => FilterBorrowers();
             grid.CellClick += SelectBorrower;
+            // Tidy what was typed as soon as the person leaves a field, so it looks the same as it will once saved.
+            foreach (TextBox nameBox in new[] { txtLastName, txtFirstName, txtMiddleName })
+            {
+                TextBox box = nameBox;
+                box.Leave += (s, e) => box.Text = BorrowerManager.ProperCase(box.Text);
+            }
+            txtContact.Leave += (s, e) =>
+            {
+                string formatted, problem;
+                if (BorrowerManager.TryFormatContact(txtContact.Text, out formatted, out problem))
+                    txtContact.Text = formatted;
+            };
             LoadBorrowers();
             ClearInputs();
             FormNavigation.Wire(this);
@@ -50,8 +62,8 @@ namespace EquipTrack
                 string standing = !borrower.IsActive ? "Inactive" : borrower.IsEligible ? "Eligible" : "Suspended";
                 int effectiveLimit = manager.EffectiveBorrowingLimit(borrower);
                 string limit = effectiveLimit == 0 ? "No limit" : effectiveLimit.ToString();
-                int index = grid.Rows.Add(borrower.BorrowerCode, borrower.FullName, borrower.DepartmentOrClass,
-                    borrower.ContactNumber, limit, standing);
+                int index = grid.Rows.Add(borrower.BorrowerCode, BorrowerManager.FormatNameForDisplay(borrower.FullName),
+                    borrower.DepartmentOrClass, BorrowerManager.FormatContactForDisplay(borrower.ContactNumber), limit, standing);
                 grid.Rows[index].Tag = borrower.BorrowerId;
             }
             FilterBorrowers();
@@ -85,11 +97,11 @@ namespace EquipTrack
             txtCode.Text = borrower.BorrowerCode;
             string last, first, middle;
             BorrowerManager.SplitName(borrower.FullName, out last, out first, out middle);
-            txtLastName.Text = last;
-            txtFirstName.Text = first;
-            txtMiddleName.Text = middle;
+            txtLastName.Text = BorrowerManager.ProperCase(last);
+            txtFirstName.Text = BorrowerManager.ProperCase(first);
+            txtMiddleName.Text = BorrowerManager.ProperCase(middle);
             cboDepartment.SelectedIndex = cboDepartment.Items.IndexOf(borrower.DepartmentOrClass ?? string.Empty);
-            txtContact.Text = borrower.ContactNumber;
+            txtContact.Text = BorrowerManager.FormatContactForDisplay(borrower.ContactNumber);
             SetBorrowingLimitRange(new PolicyManager().Get().DefaultBorrowingLimit, borrower.BorrowingLimit);
             numLimit.Enabled = true;
             chkActive.Checked = borrower.IsActive;
@@ -113,7 +125,7 @@ namespace EquipTrack
         {
             Dictionary<int, string> names = EquipmentNames();
             var lines = new List<string>();
-            lines.Add(borrower.FullName + " (" + borrower.BorrowerCode + ")");
+            lines.Add(BorrowerManager.FormatNameForDisplay(borrower.FullName) + " (" + borrower.BorrowerCode + ")");
             lines.Add(!borrower.IsActive ? "INACTIVE" : borrower.IsEligible ? "Eligible" : "SUSPENDED" +
                 (borrower.SuspendedAt.HasValue ? " since " + borrower.SuspendedAt.Value.ToShortDateString() : string.Empty));
             int effectiveLimit = manager.EffectiveBorrowingLimit(borrower);
