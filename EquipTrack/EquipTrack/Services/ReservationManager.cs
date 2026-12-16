@@ -115,7 +115,9 @@ namespace EquipTrack.Services
 
                     failure = null;
                     string before = EquipmentHistoryManager.Describe(existing);
-                    reservation.Status = waitlist ? ReservationStatus.Waitlisted : ReservationStatus.Confirmed;
+                    // New requests start as Pending; an edit keeps the booking Confirmed.
+                    reservation.Status = waitlist ? ReservationStatus.Waitlisted
+                        : existing == null ? ReservationStatus.Pending : ReservationStatus.Confirmed;
                     reservation.CreatedAt = existing?.CreatedAt ?? DateTime.Now;
                     reservation.CheckoutId = null;
                     if (existing == null)
@@ -201,6 +203,52 @@ namespace EquipTrack.Services
                     .OrderBy(other => other.CreatedAt)
                     .ThenBy(other => other.ReservationId)
                     .FirstOrDefault(other => CheckCanHold(other, commitments) == null);
+        }
+
+        /// <summary>
+        /// Moves a reservation to any status the staff can set by hand. Fulfilled is excluded because it is
+        /// set automatically when the reservation is checked out. Statuses that hold equipment re-check availability.
+        /// </summary>
+        public bool SetStatus(int reservationId, ReservationStatus target, out string error)
+        {
+            return ChangeStatus(reservationId, target, reservation =>
+            {
+                ReservationStatus current = reservation.Status;
+                if (current == ReservationStatus.Fulfilled)
+                    return "Fulfilled reservations were already picked up and cannot be changed.";
+                if (target == ReservationStatus.Fulfilled)
+                    return "A reservation becomes Fulfilled automatically when it is checked out.";
+                if (target == current)
+                    return "This reservation is already " + current + ".";
+                if (!IsOpen(current) && !IsOpen(target))
+                    return "A " + current + " reservation can only be reopened as Pending, Confirmed or Waitlisted.";
+
+                if (!IsOpen(current))
+                {
+                    string invalid = ValidateRequest(reservation);
+                    if (invalid != null)
+                        return invalid;
+                }
+
+                if (target == ReservationStatus.Pending || target == ReservationStatus.Confirmed)
+                {
+                    bool alreadyHolding = current == ReservationStatus.Pending || current == ReservationStatus.Confirmed;
+                    var commitments = new Commitments();
+                    if (!alreadyHolding || target == ReservationStatus.Confirmed)
+                    {
+                        string problem = CheckCanHold(reservation, commitments);
+                        if (problem != null)
+                            return problem;
+                    }
+                    if (current == ReservationStatus.Waitlisted)
+                    {
+                        Reservation ahead = FirstInLine(reservation, commitments);
+                        if (ahead != null)
+                            return "Reservation #" + ahead.ReservationId + " is ahead in the waitlist. Confirm or decline it first.";
+                    }
+                }
+                return null;
+            }, out error);
         }
 
         public bool Decline(int reservationId, out string error)

@@ -96,6 +96,7 @@ namespace EquipTrack
                     FormNavigation.Navigate(this, "Checkout", record.ReservationId);
                 }
             };
+            btnEditStatus.Click += (sender, args) => EditStatus();
             btnCancelReservation.Click += (sender, args) =>
             {
                 if (MessageBox.Show("Cancel reservation #" + SelectedReservationId() + "?", "Cancel Reservation",
@@ -103,7 +104,7 @@ namespace EquipTrack
                     ChangeSelected(manager.Cancel, "cancelled");
             };
             FormNavigation.Wire(this);
-            foreach (Button button in new[] { btnEdit, btnCheckout, btnCancelReservation })
+            foreach (Button button in new[] { btnEditStatus, btnEdit, btnCheckout, btnCancelReservation })
                 button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(button.BackColor, 0.2F);
         }
 
@@ -305,13 +306,14 @@ namespace EquipTrack
             btnEdit.Enabled = editingId == 0 && (active || review);
             btnCheckout.Enabled = editingId == 0 && (review || active);
             btnCancelReservation.Enabled = editingId == 0 && (confirmed || review);
+            btnEditStatus.Enabled = editingId == 0 && record != null && record.Status != ReservationStatus.Fulfilled;
         }
 
         private void ResetEditor()
         {
             editingId = 0;
             lblTitle.Text = "Reservation Management";
-            btnSubmit.Text = "Confirm Reservation";
+            btnSubmit.Text = "Add";
             btnClear.Text = "Clear";
             SetBorrower(null);
             cmbCategory.SelectedIndex = cmbLocation.SelectedIndex = 0;
@@ -376,7 +378,7 @@ namespace EquipTrack
             bool canWaitlist;
             string error;
             bool saved = manager.Save(reservation, false, out canWaitlist, out error);
-            string success = editingId == 0 ? "Reservation confirmed." : "Reservation updated.";
+            string success = editingId == 0 ? "Reservation added with status Pending." : "Reservation updated.";
             if (!saved && canWaitlist)
             {
                 if (MessageBox.Show(error + Environment.NewLine + Environment.NewLine + "Add this request to the waitlist instead?",
@@ -401,6 +403,66 @@ namespace EquipTrack
         }
 
         private delegate bool StatusChange(int reservationId, out string error);
+
+        // Lets staff move the selected reservation to another status (Pending, Confirmed, Waitlisted, Declined or Cancelled).
+        private void EditStatus()
+        {
+            Reservation record = SelectedRecord();
+            if (record == null)
+            {
+                MessageBox.Show("Select a reservation row first.", "No reservation selected",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            ReservationStatus? chosen = PickStatus(record);
+            if (!chosen.HasValue)
+                return;
+            ReservationStatus target = chosen.Value;
+            ChangeSelected((int id, out string error) => manager.SetStatus(id, target, out error), "changed to " + target);
+        }
+
+        private ReservationStatus? PickStatus(Reservation record)
+        {
+            using (var dialog = new Form())
+            {
+                dialog.Text = "Edit Status";
+                dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dialog.StartPosition = FormStartPosition.CenterParent;
+                dialog.MaximizeBox = dialog.MinimizeBox = dialog.ShowInTaskbar = false;
+                dialog.ClientSize = new Size(340, 160);
+                dialog.Font = Font;
+
+                var info = new Label
+                {
+                    Text = "Reservation #" + record.ReservationId + Environment.NewLine + "Current status: " + record.Status,
+                    Location = new Point(16, 14),
+                    AutoSize = true
+                };
+                var prompt = new Label { Text = "New status:", Location = new Point(16, 64), AutoSize = true };
+                var combo = new ComboBox
+                {
+                    DropDownStyle = ComboBoxStyle.DropDownList,
+                    Location = new Point(16, 86),
+                    Size = new Size(308, 24),
+                    AccessibleName = "New reservation status"
+                };
+                foreach (ReservationStatus status in new[] { ReservationStatus.Pending, ReservationStatus.Confirmed,
+                    ReservationStatus.Waitlisted, ReservationStatus.Declined, ReservationStatus.Cancelled })
+                    if (status != record.Status)
+                        combo.Items.Add(status);
+                combo.SelectedIndex = 0;
+
+                var ok = new Button { Text = "Save", DialogResult = DialogResult.OK, Location = new Point(166, 120), Size = new Size(76, 28) };
+                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(248, 120), Size = new Size(76, 28) };
+                dialog.AcceptButton = ok;
+                dialog.CancelButton = cancel;
+                dialog.Controls.AddRange(new Control[] { info, prompt, combo, ok, cancel });
+
+                return dialog.ShowDialog(this) == DialogResult.OK && combo.SelectedItem != null
+                    ? (ReservationStatus?)combo.SelectedItem : null;
+            }
+        }
 
         private void ChangeSelected(StatusChange change, string result)
         {

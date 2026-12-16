@@ -44,6 +44,7 @@ namespace EquipTrack
         private Label lblQuantity;
         private NumericUpDown numQuantity;
         private Button btnEdit;
+        private Button btnEditStatus;
         private Button btnCheckout;
         private Button btnCancelReservation;
 
@@ -57,6 +58,7 @@ namespace EquipTrack
             this.lblQuantity = new Label();
             this.numQuantity = new NumericUpDown();
             this.btnEdit = new Button();
+            this.btnEditStatus = new Button();
             this.btnCheckout = new Button();
             this.btnCancelReservation = new Button();
             this.lblTitle = new Label();
@@ -202,7 +204,7 @@ namespace EquipTrack
             this.Controls.Add(this.cmbStatus);
             this.btnSubmit.Location = new Point(786, 148);
             this.btnSubmit.Size = new Size(212, 30);
-            this.btnSubmit.Text = "Confirm Reservation";
+            this.btnSubmit.Text = "Add";
             this.btnSubmit.BackColor = Color.FromArgb(91, 67, 181);
             this.btnSubmit.ForeColor = Color.White;
             this.btnSubmit.FlatStyle = FlatStyle.Flat;
@@ -442,9 +444,24 @@ namespace EquipTrack
             this.pnlRequest.Controls.Add(this.numQuantity);
 
 
-            this.btnEdit.Location = new Point(650, 280);
+            this.btnEditStatus.Location = new Point(632, 280);
+            this.btnEditStatus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnEditStatus.Size = new Size(120, 30);
+            this.btnEditStatus.Text = "Edit Status";
+            this.btnEditStatus.BackColor = ColorTranslator.FromHtml("#B45309");
+            this.btnEditStatus.ForeColor = Color.White;
+            this.btnEditStatus.FlatStyle = FlatStyle.Flat;
+            this.btnEditStatus.UseVisualStyleBackColor = false;
+            this.btnEditStatus.Cursor = Cursors.Hand;
+            this.btnEditStatus.Name = "btnEditStatus";
+            this.btnEditStatus.AccessibleName = "Edit the status of the selected reservation";
+            this.btnEditStatus.FlatAppearance.BorderSize = 0;
+            this.btnEditStatus.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.Controls.Add(this.btnEditStatus);
+
+            this.btnEdit.Location = new Point(756, 280);
             this.btnEdit.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnEdit.Size = new Size(192, 30);
+            this.btnEdit.Size = new Size(150, 30);
             this.btnEdit.Text = "Edit Reservation";
             this.btnEdit.BackColor = ColorTranslator.FromHtml("#065F46");
             this.btnEdit.ForeColor = Color.White;
@@ -456,9 +473,9 @@ namespace EquipTrack
             this.btnEdit.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.Controls.Add(this.btnEdit);
 
-            this.btnCheckout.Location = new Point(842, 280);
+            this.btnCheckout.Location = new Point(910, 280);
             this.btnCheckout.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnCheckout.Size = new Size(192, 30);
+            this.btnCheckout.Size = new Size(190, 30);
             this.btnCheckout.Text = "Proceed to Checkout";
             this.btnCheckout.BackColor = ColorTranslator.FromHtml("#5B43B5");
             this.btnCheckout.ForeColor = Color.White;
@@ -470,9 +487,9 @@ namespace EquipTrack
             this.btnCheckout.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.Controls.Add(this.btnCheckout);
 
-            this.btnCancelReservation.Location = new Point(1062, 280);
+            this.btnCancelReservation.Location = new Point(1104, 280);
             this.btnCancelReservation.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnCancelReservation.Size = new Size(192, 30);
+            this.btnCancelReservation.Size = new Size(150, 30);
             this.btnCancelReservation.Text = "Cancel Reservation";
             this.btnCancelReservation.BackColor = ColorTranslator.FromHtml("#991B1B");
             this.btnCancelReservation.ForeColor = Color.White;
