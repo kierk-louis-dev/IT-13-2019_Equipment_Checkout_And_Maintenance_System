@@ -87,10 +87,10 @@ namespace EquipTrack
                 Borrower borrower = WorkflowData.Borrowers.GetById(item.BorrowerId);
                 Equipment equipment = WorkflowData.Equipment.GetById(item.EquipmentId);
                 options.Add(new ReservationOption(item.ReservationId, "#" + item.ReservationId + "  " +
-                    (borrower?.FullName ?? "Unknown") + " - " + item.Quantity + " x " + (equipment?.Name ?? "Unknown") +
+                    (borrower != null ? BorrowerManager.FormatNameForDisplay(borrower.FullName) : "Unknown") + " - " + item.Quantity + " x " + (equipment?.Name ?? "Unknown") +
                     " (" + item.PickupDate.ToString("MMM d") + " to " + item.ReturnDate.ToString("MMM d") + ")")
                 {
-                    BorrowerName = borrower?.FullName ?? "Unknown",
+                    BorrowerName = borrower != null ? BorrowerManager.FormatNameForDisplay(borrower.FullName) : "Unknown",
                     EquipmentName = equipment?.Name ?? "Unknown",
                     Quantity = item.Quantity,
                     PickupDate = item.PickupDate.Date,
@@ -190,7 +190,7 @@ namespace EquipTrack
             int activeCheckouts = borrowerManager.ActiveCheckoutCount(borrower.BorrowerId);
             int effectiveLimit = borrowerManager.EffectiveBorrowingLimit(borrower);
             string checkoutLimit = effectiveLimit == 0 ? "No limit" : effectiveLimit.ToString();
-            lblBName.Text = borrower.FullName + " - " + activeCheckouts + " of " +
+            lblBName.Text = BorrowerManager.FormatNameForDisplay(borrower.FullName) + " - " + activeCheckouts + " of " +
                 checkoutLimit + " checkouts in use" + (eligible ? string.Empty : " - NOT ELIGIBLE");
             lblBName.ForeColor = eligible ? Color.DarkGreen : Color.DarkRed;
         }
@@ -421,7 +421,7 @@ namespace EquipTrack
                     if (picker.CheckedIndices.Count != line.Quantity) return $"Choose exactly {line.Quantity} unit(s).";
                     line.UnitNumbers = picker.CheckedIndices.Cast<int>().Select(index => available[index].Number).ToArray();
                     return null;
-                }, new Dialogs.Field($"Select {line.Quantity} unit(s) for {selectedBorrower.FullName}", picker))) return;
+                }, new Dialogs.Field($"Select {line.Quantity} unit(s) for {BorrowerManager.FormatNameForDisplay(selectedBorrower.FullName)}", picker))) return;
             }
             Checkout checkout;
             string error;

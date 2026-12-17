@@ -108,7 +108,7 @@ namespace EquipTrack
                 activeRows.Add(new ActiveRow {
                     Id = checkout.CheckoutId,
                     Borrower = borrower == null ? "Borrower #" + checkout.BorrowerId
-                        : borrower.BorrowerCode + " - " + borrower.FullName,
+                        : borrower.BorrowerCode + " - " + BorrowerManager.FormatNameForDisplay(borrower.FullName),
                     Equipment = string.Join(Environment.NewLine, items),
                     Issued = checkout.CheckoutDate, Due = checkout.DueDate, Overdue = checkout.IsOverdue()
                 });
