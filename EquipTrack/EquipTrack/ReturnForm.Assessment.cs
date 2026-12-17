@@ -213,7 +213,7 @@ namespace EquipTrack
                 people.TryGetValue(c.BorrowerId, out var b);
                 var labels = c.Items.Select(i => assets.TryGetValue(i.EquipmentId, out var a)
                     ? UnitTracking.Labels(a.AssetTag, i.StockNumbers()) + " " + a.Name : "#" + i.EquipmentId);
-                string person = $"{b?.BorrowerCode}   {b?.FullName}";
+                string person = $"{b?.BorrowerCode}   {(b != null ? BorrowerManager.FormatNameForDisplay(b.FullName) : string.Empty)}";
                 string items = string.Join(", ", labels);
                 return new CheckoutOption(c, $"#{c.CheckoutId}   {person}   |   {items}   |   Due {c.DueDate:MMM d, yyyy}")
                     { Person = person, Assets = items };

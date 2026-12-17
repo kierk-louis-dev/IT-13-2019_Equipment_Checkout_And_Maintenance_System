@@ -144,7 +144,7 @@ namespace EquipTrack
             cmbAccessoryItem.DisplayMember = "Name";
             cmbAccessoryItem.DataSource = choices;
             Borrower borrower = WorkflowData.Borrowers.GetById(checkout.BorrowerId);
-            lblActiveInfo.Text = $"#{checkout.CheckoutId}   {borrower?.BorrowerCode}   {borrower?.FullName}    |    {borrower?.ContactNumber}" +
+            lblActiveInfo.Text = $"#{checkout.CheckoutId}   {borrower?.BorrowerCode}   {(borrower != null ? BorrowerManager.FormatNameForDisplay(borrower.FullName) : string.Empty)}    |    {borrower?.ContactNumber}" +
                 Environment.NewLine + $"{borrower?.DepartmentOrClass}    |    Out {checkout.CheckoutDate:MMM d, yyyy}    |    Due {checkout.DueDate:MMM d, yyyy}";
             dtpReturnDate.Value = DateTime.Today < checkout.CheckoutDate.Date ? checkout.CheckoutDate.Date : DateTime.Today;
             btnRecordReturn.Enabled = dgvChecklist.Rows.Count > 0;

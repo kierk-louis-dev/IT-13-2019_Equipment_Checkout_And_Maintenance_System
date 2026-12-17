@@ -137,7 +137,7 @@ namespace EquipTrack
                         ? asset.AssetTag + " - " + asset.Name : "Equipment #" + item.EquipmentId;
                     label += " • " + UnitTracking.Labels(asset?.AssetTag, item.StockNumbers(assessment?.UnitNumber ?? 0));
                     int index = historyGrid.Rows.Add(record.CheckoutId, borrower?.BorrowerCode ?? "#" + checkout.BorrowerId,
-                        borrower?.FullName ?? "Unknown", label, numbered ? 1 : item.Quantity, record.ReturnedAt, condition,
+                        borrower != null ? BorrowerManager.FormatNameForDisplay(borrower.FullName) : "Unknown", label, numbered ? 1 : item.Quantity, record.ReturnedAt, condition,
                         record.ReturnedAt.Date > checkout.DueDate.Date ? "Overdue" : "On time",
                         users.TryGetValue(record.ReceivedByUserId ?? 0, out var receiver) ? receiver : "Not recorded",
                         record.ReturnRecordId);
