@@ -196,8 +196,9 @@ namespace EquipTrack
             var equipmentBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             foreach (Equipment item in manager.ServiceableEquipment())
                 equipmentBox.Items.Add(new Choice { Id = item.EquipmentId, Text = item.AssetTag + " - " + item.Name });
-            equipmentBox.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            // The source must be set before the mode: a DropDownList only accepts a mode once its source is ListItems.
             equipmentBox.AutoCompleteSource = AutoCompleteSource.ListItems;
+            equipmentBox.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
             var units = new CheckedListBox { Height = 118, CheckOnClick = true, HorizontalScrollbar = true };
             int[] numbers = Array.Empty<int>();
             equipmentBox.SelectedIndexChanged += (s, args) =>
